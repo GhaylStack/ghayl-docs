@@ -94,6 +94,39 @@ async function check(page) {
       number: incoming.number }), { flag: "wx", mode: 0o600 });
   }
 
+  async function keyboardMatrix(run) {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const culture of ["ar-OM", "en-US"]) for (const theme of ["light", "dark"]) for (const width of [360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(value => localStorage.setItem("GhaylDocs.theme", value), theme);
+      await page.goto(dashboard + "/docs?culture=" + culture);
+      const subject = page.locator("input[name=subject]");
+      await subject.waitFor();
+      await subject.focus();
+      await page.keyboard.press("Tab");
+      assert(await page.locator("select[name=versionId]").evaluate(el => el.matches(":focus-visible")));
+      assert.equal(await page.locator("html").getAttribute("dir"), culture === "ar-OM" ? "rtl" : "ltr");
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains("dark")), theme === "dark");
+      const search = page.locator("input[name=search]");
+      await search.focus();
+      await page.keyboard.type(run.number);
+      const result = page.waitForResponse(r => new URL(r.url()).searchParams.get("search") === run.number);
+      await page.keyboard.press("Enter");
+      const rows = await (await result).json();
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].request.id, run.id);
+      const link = page.locator('a[href$="/workflows/requests/' + run.id + '"]');
+      await link.waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await link.press("Enter");
+      await page.locator("#docs-label").waitFor();
+      assert.equal(await page.locator("#docs-label bdi").textContent(), run.number);
+      assert(await page.locator('time[datetime="2031-06-30"]').count());
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      console.log("Keyboard journey passed", culture, theme, width);
+    }
+  }
+
   if (mode === "create") await create();
   const run = JSON.parse(fs.readFileSync(manifest, "utf8"));
   await page.goto(dashboard + "/docs?culture=ar-OM");
@@ -129,6 +162,7 @@ async function check(page) {
     assert.equal(version.digest, expected[i]);
     assert([401, 403, 404].includes((await page.request.get(url)).status()));
   }
+  if (mode === "verify" && process.env.DOCS_QA_MATRIX === "yes") await keyboardMatrix(run);
   console.log(mode, "passed closed thread, RTL search, two histories, three digests and direct access denials");
 }
 
