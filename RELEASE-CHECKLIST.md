@@ -22,3 +22,9 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 ## قرارات المراجعة
 
 النسخة خاصة. لا يعتمد الإطلاق قبل اختبار استعادة الملفات الخاصة وقاعدة البيانات معًا والتحقق من البصمات والصلاحيات بعد إعادة التشغيل. يلزم اعتماد جهة الترقيم والسنة وحدود الملفات والتصنيفات، وتشغيل ماسح فعلي، واختبار تعطل التخزين ومراجعة أحداث التدقيق المتعثرة. راجع دقة استخراج النص على مسوحات واقعية والإتاحة والأداء وإقلاع النظامين ونتائج التحقق للنسخة النهائية. يتولى المنسق الدمج والنشر.
+
+
+## Windows review · 30ce15e
+
+- [x] Release build, both clients, scoped tests, authenticated bilingual smoke and isolated database inventory restore. [Evidence](docs/TEST-EVIDENCE.md)
+- [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.

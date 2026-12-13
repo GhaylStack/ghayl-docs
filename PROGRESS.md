@@ -24,3 +24,8 @@ Read [test evidence](docs/TEST-EVIDENCE.md) and [open checks](RELEASE-CHECKLIST.
 ## نقطة الاستئناف
 
 ابدأ من آخر نسخة في المسودة واقرأ [سجل الاختبارات](docs/TEST-EVIDENCE.md) و[الفحوص المتبقية](RELEASE-CHECKLIST.md). أعد تجربة الاستعادة مع التخزين الخاص وقارن البصمات وصلاحيات التنزيل بعد إعادة التشغيل. اختبر تعطل التخزين والماسح الحقيقي، ثم رحلة مستخدم مسجّل وإقلاع النظامين من بيئة نظيفة. راجع [دليل المنتج](docs/ar/product.md) قبل اعتماد الترقيم ومواعيد الاستحقاق. تبقى بوابات الإصدار والدمج والنشر لدى المنسق.
+
+
+## Windows checkpoint · 30ce15e
+
+Release build, 9/9 unit, 64/64 architecture, 5/5 product HTTP and 106/106 additional HTTP tests passed. Chromium mocked suite, 12 passed. Connected login passed in both languages. See [test evidence](docs/TEST-EVIDENCE.md). Resume with clean Windows startup, data-preserving recovery, paired off-host recovery and remaining scope scenarios. Keep the draft open.
