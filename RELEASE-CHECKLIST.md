@@ -4,16 +4,18 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 
 - [x] Pinned source detached with licenses, notices, Tajawal OFL and dependency inventory retained.
 - [x] ProductDocsRecords generated, reviewed and tested twice with DbMigrator on disposable PostgreSQL 18.7.
-- [x] Initial local Release build, architecture and unit tests. Repeat against the final candidate SHA.
+- [x] Local Release build, architecture and unit tests through c7bf462, including UTC rollover.
 - [x] Arabic and English handbook rebuilt and compared from a clean archive.
 - [x] Mocked Chromium register checks at 360, 768 and 1440 pixels in both themes and languages.
 - [x] Database-only backup rehearsal with 10,000 synthetic letters and 10,000 decisions.
+- [x] Focused HTTP tests against PostgreSQL and RustFS, additional session and file coverage, audit redaction.
+- [x] Review three official competitor sources and run the synthetic bilingual OCR benchmark.
 - [ ] Rehearse coordinated database and private object recovery on an isolated host. Compare version digests and signed download permissions after restart.
-- [ ] Confirm tenant as registration authority, UTC rollover, Muscat due-day policy, PDF limits and class vocabulary with the owner. Test year rollover and grants across unit moves.
+- [ ] Confirm tenant as registration authority, UTC rollover, Muscat due-day policy, PDF limits and class vocabulary with the owner. Test grants across unit moves and concurrent registration through a real year transition.
 - [ ] Provision an approved malware scanner. Confirm rejection on scan and object-store failure. Review private orphan reconciliation on aborted transactions and audit dead-letter handling.
 - [ ] Benchmark representative labeled scans and test accessibility with real authenticated users, keyboard and a screen reader. Include contrast, empty and failure states.
 - [ ] Approve performance thresholds and run a sustained mixed workload. Validate service readiness during database outages.
-- [ ] Prove clean Windows and Linux launches and current-commit CI on the protected release path. Review all findings before distribution.
+- [ ] Verify Amazon Linux metadata refresh in the AWS CLI image. Prove clean Windows and Linux launches and current-commit CI on the protected release path. Review all findings before distribution.
 
 ## قرارات المراجعة
 

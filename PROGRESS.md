@@ -1,0 +1,20 @@
+# Ghayl Docs · حالة التنفيذ | Implementation status
+
+[Draft PR 2](https://github.com/GhaylStack/ghayl-docs/pull/2) targets `build/initial-foundation` at c5e49bf. Only `codex/docs-release` receives product commits. [Scope PR 1](https://github.com/GhaylStack/ghayl-docs/pull/1) remains with the coordinator.
+
+| Commit | Change |
+| --- | --- |
+| 2428c8b | Detached source, bilingual register, protected versions and history |
+| 097e3e1 | Migration, restore before EF, local OCR indexing and access checks |
+| 729e754 | EF naming and audit redaction |
+| 0d3ac3a | Command validation, masking and mixed-script OCR |
+| c52a289 | Transaction fix for protected copies, recovery instructions and navigation |
+| c7bf462 | Parent authorization, acknowledgment retry and UTC boundary |
+
+## Resume
+
+Read [test evidence](docs/TEST-EVIDENCE.md) and [open checks](RELEASE-CHECKLIST.md) first. Use the PR head and disposable data. Repeat [setup and recovery](DEVELOPMENT.md), including private object recovery with hashes and access checks after restart. Confirm failure handling with a real scanner. Run authenticated browser journeys and clean Windows and Linux checks. Submit the evidence to the coordinator for release gates. No merge or deployment is authorized here.
+
+## نقطة الاستئناف
+
+ابدأ من آخر نسخة في المسودة واقرأ [سجل الاختبارات](docs/TEST-EVIDENCE.md) و[الفحوص المتبقية](RELEASE-CHECKLIST.md). أعد تجربة الاستعادة مع التخزين الخاص وقارن البصمات وصلاحيات التنزيل بعد إعادة التشغيل. اختبر تعطل التخزين والماسح الحقيقي، ثم رحلة مستخدم مسجّل وإقلاع النظامين من بيئة نظيفة. راجع [دليل المنتج](docs/ar/product.md) قبل اعتماد الترقيم ومواعيد الاستحقاق. تبقى بوابات الإصدار والدمج والنشر لدى المنسق.

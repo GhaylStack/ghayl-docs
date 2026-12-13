@@ -44,3 +44,9 @@ Use وارد, صادر, الجهة and رقم الإشارة with English equiva
 Agree on register year and numbering policy before migration. Unique numbers do not imply a gapless sequence. A digest supports integrity checks but cannot prove authorship. Production intake needs private storage, malware screening, backup restoration tests and a policy for access to restricted correspondence. Retention and legal admissibility require jurisdiction-specific review.
 
 No competitor code or assets are proposed. The [Paperless-ngx repository](https://github.com/paperless-ngx/paperless-ngx) identifies GPL-3.0. Review distribution and source obligations before any later code reuse. Treat Oracle and Microsoft documentation as reference material only.
+
+## Source review · 2026-12-13
+
+Rechecked the three official references above. Aconex informed the separation of reply number and parent deadline. Paperless-ngx informed permission checks on stored versions. Purview informed the decision to keep closure separate from disposition. This review covered documentation only.
+
+راجعت المراجع الرسمية الثلاثة أعلاه. استفدنا من Aconex في فصل رقم الرد عن موعد الأصل، ومن Paperless-ngx في فحص صلاحيات الإصدارات، ومن Purview في فصل إغلاق المعاملة عن إتلاف السجل. اقتصرت المقارنة على الوثائق المنشورة.
