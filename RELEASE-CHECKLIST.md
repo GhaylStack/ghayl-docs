@@ -17,7 +17,7 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 - [x] Restore database and private objects to fresh services on the same host. Verify all three digests, history and denied anonymous downloads. Stop PostgreSQL and observe ready 503 and live 200.
 - [x] Decode both print-media labels in software. Exercise saved overdue preference and access revocation. Exceed 90/100 exact bilingual phrase pairs on both generated layouts.
 - [x] Complete 12 live keyboard layouts across two runs, with intake, PDF upload, approval, reply and closure. Check focus, selector contrast and mocked loading, empty and retry states.
-- [ ] Repeat uninterrupted forward traversal after file selection. Shift+Tab reached Submit when forward Tab missed it.
+- [x] Forward Tab reached Submit in 12/12 uninterrupted connected journeys on f39d60c after moving mandatory attachments before the action.
 - [ ] Complete [DOC-10](docs/ACCEPTANCE.md) on clean Windows and Linux hosts and restore on an independent host.
 - [ ] Confirm use of the active organization root at registration, UTC rollover, Muscat due-day policy, PDF limits and classifications with the owner.
 - [ ] Qualify production scanner policy including the Linux provider, crash reconciliation and audit dead-letter handling.
@@ -32,9 +32,11 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 ## Windows review · 30ce15e
 
 - [x] Release build, both clients, scoped tests, authenticated bilingual smoke and isolated database inventory restore. [Evidence](docs/TEST-EVIDENCE.md)
-- [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.
+- [ ] Confirm clean-host startup, independent recovery, assistive technology, the operational performance budget and hosted CI at the final candidate.
 
 - [x] Theme lifetime review · 69286b3. Release compiled with zero warnings. Passed the scoped product, tenant, permissions and cache-lifetime tests. [Evidence](docs/TEST-EVIDENCE.md)
 
 - [x] Populated rollback impact and same-host database and object-store restore with tenant denials at 69286b3. [Evidence](docs/TEST-EVIDENCE.md)
 - [ ] Verify independent-host recovery and the exact reviewed commit in CI.
+
+- [x] Both client builds and lint exited 0 at f39d60c. All 40 primary button color and focus states passed. [Details](docs/TEST-EVIDENCE.md)

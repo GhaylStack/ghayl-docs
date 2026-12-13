@@ -42,3 +42,7 @@ On 69286b3, strict parsing of the scanned, immutable PDF now rejects encrypted i
 The keyboard authoring run passed all 12 layouts without a split run using the real one-page attachment. Both languages and themes at 360, 768 and 1440 px completed incoming and linked outgoing registration through approval and closure. History assertions included Create, AttachVersion, Submit, Queue, Approve and Close. The upload traversal uses reverse Tab. This supersedes earlier marker-only fixtures for authoring.
 
 72 tables and 4 private objects matched on the same host. See [rollback impact](docs/TEST-EVIDENCE.md). Next verify independent-host recovery and hosted checks at the final commit.
+
+## Primary button accessibility · f39d60c
+
+Rebuilt both clients after the contrast correction. Forward Tab now reaches Submit in all 12 connected layouts. Linux Compose passed on 69286b3. The focused 40-state Chromium check passed. [Evidence](docs/TEST-EVIDENCE.md)
