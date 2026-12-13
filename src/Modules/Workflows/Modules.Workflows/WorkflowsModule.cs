@@ -69,8 +69,8 @@ public sealed class WorkflowsModule : IModule
         group.MapListWorkflowDelegationsEndpoint();
         group.MapCreateLetterEndpoint();
         group.MapListLettersEndpoint();
-        group.MapTrackLetterEndpoint();
-        group.MapIndexLetterEndpoint();
+        group.MapUpdateLetterTrackingEndpoint();
+        group.MapAddLetterIndexEndpoint();
     }
 }
 

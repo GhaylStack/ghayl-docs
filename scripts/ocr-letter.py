@@ -8,12 +8,22 @@ import subprocess
 import tempfile
 
 
-def recognize(image):
+def read_layout(image, layout):
     output = subprocess.run(
-        ['tesseract', 'stdin', 'stdout', '-l', 'ara+eng', '--psm', '6'],
+        ['tesseract', 'stdin', 'stdout', '-l', 'ara+eng', '--psm', layout],
         input=image, capture_output=True, timeout=45, check=True,
         env={**os.environ, 'OMP_THREAD_LIMIT': '1'})
     return output.stdout.decode('utf-8').strip()
+
+
+def recognize(image):
+    # Sparse layouts can lose an entire line when treated as a single block.
+    # Keep the block pass as a fallback when either script is missing.
+    sparse = read_layout(image, '11')
+    if any('ا' <= c <= 'ي' for c in sparse) and any('A' <= c <= 'Z' for c in sparse.upper()):
+        return sparse
+    block = read_layout(image, '6')
+    return '\n'.join(dict.fromkeys((sparse + '\n' + block).splitlines())).strip()
 
 
 def extract(source, expected):

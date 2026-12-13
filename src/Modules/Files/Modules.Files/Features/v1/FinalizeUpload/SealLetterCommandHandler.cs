@@ -1,3 +1,4 @@
+using FluentValidation;
 using System.Net;
 using System.Security.Cryptography;
 using GhaylDocs.Framework.Core.Context;
@@ -48,5 +49,14 @@ public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, ISt
             digest = Convert.ToHexString(SHA256.HashData(bytes));
         }, cancellationToken).ConfigureAwait(false);
         return digest ?? throw Invalid();
+    }
+}
+
+public sealed class SealLetterCommandValidator : AbstractValidator<SealLetterCommand>
+{
+    public SealLetterCommandValidator()
+    {
+        RuleFor(x => x.FileId).NotEmpty();
+        RuleFor(x => x.RequestId).NotEmpty();
     }
 }

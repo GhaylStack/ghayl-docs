@@ -120,7 +120,7 @@ internal static class EntityDiffBuilder
         // record that the value changed, never the value itself (PasswordHash, refresh tokens, secrets…).
         bool isSensitive = IsSensitive(property.Metadata.Name) ||
             (entry.Metadata.GetSchema() == "workflows" && property.Metadata.Name is
-                "Subject" or "Comment" or "Party" or "Reference" or "SearchText" or "OcrText");
+                "Subject" or "Comment" or "Party" or "Reference");
 
         return new PropertyChange(
             Name: property.Metadata.Name,
@@ -183,7 +183,7 @@ internal static class EntityDiffBuilder
 
     // Substring match on the property name. Keep in step with JsonMaskingService's keywords.
     private static readonly string[] SensitiveKeywords =
-        ["password", "secret", "token", "apikey", "connectionstring", "securitystamp"];
+        ["password", "secret", "token", "apikey", "connectionstring", "securitystamp", "ocrtext", "searchtext"];
 
     private static bool IsSensitive(string propertyName) =>
         SensitiveKeywords.Any(k => propertyName.Contains(k, StringComparison.OrdinalIgnoreCase));

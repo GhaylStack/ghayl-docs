@@ -1,3 +1,4 @@
+using FluentValidation;
 using GhaylDocs.Modules.Workflows.Contracts.v1;
 using GhaylDocs.Modules.Workflows.Data;
 using GhaylDocs.Modules.Organizations.Contracts;
@@ -62,5 +63,15 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
         }
         if (query.RequestId.HasValue && result.Count == 0) throw WorkflowWriter.Missing();
         return result;
+    }
+}
+
+public sealed class ListLettersQueryValidator : AbstractValidator<ListLettersQuery>
+{
+    public ListLettersQueryValidator()
+    {
+        RuleFor(x => x.RequestId).NotEqual(Guid.Empty);
+        RuleFor(x => x.UnitId).NotEqual(Guid.Empty);
+        RuleFor(x => x.Search).MaximumLength(240);
     }
 }

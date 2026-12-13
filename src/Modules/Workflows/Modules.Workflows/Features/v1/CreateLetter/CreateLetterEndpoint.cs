@@ -27,17 +27,17 @@ public static class ListLettersEndpoint
             .WithName("ListLetters");
 }
 
-public static class TrackLetterEndpoint
+public static class UpdateLetterTrackingEndpoint
 {
-    internal static RouteHandlerBuilder MapTrackLetterEndpoint(this IEndpointRouteBuilder endpoints) =>
+    internal static RouteHandlerBuilder MapUpdateLetterTrackingEndpoint(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapPost("/docs/track", async (TrackLetterCommand command, IMediator mediator, CancellationToken ct) =>
             Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
             .WithName("TrackLetter").RequirePermission(WorkflowPermissions.Request);
 }
 
-public static class IndexLetterEndpoint
+public static class AddLetterIndexEndpoint
 {
-    internal static RouteHandlerBuilder MapIndexLetterEndpoint(this IEndpointRouteBuilder endpoints) =>
+    internal static RouteHandlerBuilder MapAddLetterIndexEndpoint(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapPost("/docs/index", async (IndexLetterCommand command, IMediator mediator, CancellationToken ct) =>
             Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
             .WithName("IndexLetter").RequirePermission(WorkflowPermissions.Request);
