@@ -1238,3 +1238,15 @@ html[lang^="ar"] .ghayl-auth-build-label { font-size: 11.5px; line-height: 1.4; 
   #docs-label, #docs-label * { visibility: visible !important; }
   #docs-label { position: fixed; top: 0; left: 0; width: 90mm; }
 }
+
+/* Retain the tenant hue and sufficient contrast even with hover brightness. */
+[data-slot="button"][data-variant="default"] {
+  background-color: oklch(from var(--primary) min(l, 0.48) min(c, 0.15) h / 1);
+  color: white;
+}
+
+[data-slot="button"]:focus-visible {
+  outline: 3px solid var(--color-foreground);
+  outline-offset: 3px;
+  box-shadow: none;
+}
