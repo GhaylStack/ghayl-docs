@@ -35,3 +35,6 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 - [ ] Confirm clean-host startup, full P0/P1 journeys, production recovery, off-host recovery, accessibility, performance and CI at the final candidate.
 
 - [x] Theme lifetime review · 69286b3. Release compiled with zero warnings. Passed the scoped product, tenant, permissions and cache-lifetime tests. [Evidence](docs/TEST-EVIDENCE.md)
+
+- [x] Populated rollback impact and same-host database and object-store restore with tenant denials at 69286b3. [Evidence](docs/TEST-EVIDENCE.md)
+- [ ] Verify independent-host recovery and the exact reviewed commit in CI.

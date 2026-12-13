@@ -34,3 +34,11 @@ Release build, 9/9 unit, 64/64 architecture, 5/5 product HTTP and 106/106 additi
 ## Theme lifetime review · 69286b3
 
 Workflows.Tests 9 · Architecture.Tests 64 · Integration.Tests 37. Verified both theme loaders after request disposal and checked tenant boundaries. See [test evidence](docs/TEST-EVIDENCE.md) for reproduction. Keep the remaining operational gates open.
+
+## Paired recovery at 69286b3
+
+On 69286b3, strict parsing of the scanned, immutable PDF now rejects encrypted input, a catalog without pages, invalid page trees and invalid page dimensions. All three new letters have real page objects and cross-reference tables. The regression explicitly rejects the previous catalog-only sample. The NuGet report with --vulnerable --include-transitive --no-restore covered 62 projects with no reported advisories.
+
+The keyboard authoring run passed all 12 layouts without a split run using the real one-page attachment. Both languages and themes at 360, 768 and 1440 px completed incoming and linked outgoing registration through approval and closure. History assertions included Create, AttachVersion, Submit, Queue, Approve and Close. The upload traversal uses reverse Tab. This supersedes earlier marker-only fixtures for authoring.
+
+72 tables and 4 private objects matched on the same host. See [rollback impact](docs/TEST-EVIDENCE.md). Next verify independent-host recovery and hosted checks at the final commit.
