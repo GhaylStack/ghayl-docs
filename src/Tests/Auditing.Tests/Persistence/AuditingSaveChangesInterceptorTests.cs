@@ -79,6 +79,26 @@ public sealed class AuditingSaveChangesInterceptorTests
         return new TestDbContext(options);
     }
 
+    [Fact]
+    public async Task Workflow_search_and_ocr_values_are_masked_in_entity_history()
+    {
+        var publisher = new CapturingPublisher();
+        await using var db = CreateContext(publisher);
+        db.Versions.Add(new DocumentVersion { Id = 1, OcrText = "private", SearchText = "derived" });
+        await db.SaveChangesAsync();
+        var changes = publisher.ChangesFor(nameof(DocumentVersion));
+        AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.OcrText)));
+        AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.SearchText)));
+    }
+
+    [System.ComponentModel.DataAnnotations.Schema.Table("Attachments", Schema = "workflows")]
+    private sealed class DocumentVersion
+    {
+        public int Id { get; set; }
+        public string? OcrText { get; set; }
+        public string? SearchText { get; set; }
+    }
+
     private sealed class Account
     {
         public int Id { get; set; }
@@ -95,6 +115,7 @@ public sealed class AuditingSaveChangesInterceptorTests
 
     private sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options)
     {
+        public DbSet<DocumentVersion> Versions => Set<DocumentVersion>();
         public DbSet<Account> Accounts => Set<Account>();
         public DbSet<WhistleblowerReport> Reports => Set<WhistleblowerReport>();
     }
