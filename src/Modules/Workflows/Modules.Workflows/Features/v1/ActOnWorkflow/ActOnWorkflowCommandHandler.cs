@@ -33,7 +33,7 @@ public sealed class ActOnWorkflowCommandHandler(WorkflowWriter writer, IMediator
                         if (fileId == Guid.Empty) throw WorkflowWriter.Conflict();
                         var file = await mediator.Send(new GetFileMetadataQuery(fileId), cancellationToken).ConfigureAwait(false);
                         if (file.OwnerType != "WorkflowRequest" || file.OwnerId != request.Id || file.Visibility != Visibility.Private ||
-                            file.Status != FileAssetStatus.Available || file.DeletedOnUtc.HasValue ||
+                            file.ScanStatus != 1 || file.Status != FileAssetStatus.Available || file.DeletedOnUtc.HasValue ||
                             !string.Equals(file.ContentType, "application/pdf", StringComparison.OrdinalIgnoreCase))
                             throw WorkflowWriter.Conflict();
                     }

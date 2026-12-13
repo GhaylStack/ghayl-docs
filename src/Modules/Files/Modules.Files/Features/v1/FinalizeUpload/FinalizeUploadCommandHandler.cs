@@ -17,6 +17,7 @@ using GhaylDocs.Modules.Files.Services;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Hosting;
 
 namespace GhaylDocs.Modules.Files.Features.v1.FinalizeUpload;
 
@@ -29,6 +30,7 @@ public sealed partial class FinalizeUploadCommandHandler(
     ICurrentUser currentUser,
     FileStorageRelocator relocator,
     ILogger<FinalizeUploadCommandHandler> logger,
+    IHostEnvironment environment,
     FileAccessPolicyRegistry? policies = null)
     : ICommandHandler<FinalizeUploadCommand, FileAssetDto>
 {
@@ -87,6 +89,8 @@ public sealed partial class FinalizeUploadCommandHandler(
                 .Localized<FilesResources>("Files.ContentTypeMismatch");
         }
 
+        if (asset.OwnerType == "WorkflowRequest" && scanner is NoOpFileScanner && !environment.IsDevelopment())
+            throw new CustomException("Scanner unavailable.", (IEnumerable<string>?)null, HttpStatusCode.ServiceUnavailable);
         var scanResult = await scanner.ScanAsync(asset.StorageKey, cancellationToken).ConfigureAwait(false);
         asset.MarkAvailable(head.SizeBytes, scanResult);
 

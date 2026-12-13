@@ -114,6 +114,8 @@ public sealed partial class WorkflowTests
         var second = "%PDF-1.7\n2 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
         var original = await UploadLetterAsync(admin, id, first);
         var correction = await UploadLetterAsync(admin, id, second);
+        var originalUrl = $"/api/v1/files/{original.FileAssetId}/url";
+        (await admin.GetAsync(originalUrl)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await Attach(original.FileAssetId, 1)).ShouldBe(HttpStatusCode.OK);
         (await Attach(correction.FileAssetId, 1)).ShouldBe(HttpStatusCode.Conflict);
         (await Attach(correction.FileAssetId, 2)).ShouldBe(HttpStatusCode.OK);
@@ -137,6 +139,34 @@ public sealed partial class WorkflowTests
         (await ActAsync(admin, id, 6, "Approve")).EnsureSuccessStatusCode();
         var close = new TrackLetterCommand(id, 7, "Close", Reason: "Missing reply");
         (await admin.PostAsJsonAsync($"{Base}/docs/track", close)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        var (recipient, staffEmail) = await _scenario.CreateUserAsync(admin, P.Request, "Permissions.Files.View", "Permissions.Files.Upload");
+        await ScopeAsync(admin, unit, recipient, P.Request);
+        using var staff = await _auth.CreateAuthenticatedClientAsync(staffEmail, TestConstants.DefaultPassword);
+        await PostAsync(admin, "docs/track", new TrackLetterCommand(id, 7, "Refer", recipient));
+        await PostAsync(staff, "docs/track", new TrackLetterCommand(id, 8, "Acknowledge"));
+        using var raw = new HttpClient();
+        foreach (var version in versions)
+        {
+            var link = await staff.GetFromJsonAsync<PresignedDownloadResponse>($"/api/v1/files/{version.FileId}/url");
+            var bytes = await raw.GetByteArrayAsync(link!.Url);
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ShouldBe(version.Digest);
+        }
+        var parent = (await staff.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
+        var reply = await PostAsync(staff, "docs", command with
+        {
+            SubmissionKey = Guid.NewGuid(), ResponseRequired = false, ReplyTo = parent.Id
+        });
+        var answer = await UploadLetterAsync(staff, reply, second);
+        await PostAsync(staff, "requests/attachments", new { id = reply, fileId = answer.FileAssetId, expectedRevision = 1 });
+        (await ActAsync(staff, reply, 2, "Submit")).EnsureSuccessStatusCode();
+        var resolved = new TrackLetterCommand(id, 9, "Close", Reason: "Approved staff reply");
+        (await admin.PostAsJsonAsync($"{Base}/docs/track", resolved)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ActAsync(admin, reply, 4, "Approve")).EnsureSuccessStatusCode();
+        await PostAsync(admin, "docs/track", resolved);
+        (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Closed.ShouldBeTrue();
+        var history = (await DetailsAsync(admin, id)).History;
+        history.Where(d => d.Action == "AttachVersion").Select(d => d.Comment).ShouldBe(["1", "2"]);
     }
 
     private static async Task<PresignedUploadResponse> UploadLetterAsync(HttpClient admin, Guid id, byte[] bytes)

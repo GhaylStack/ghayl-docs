@@ -59,10 +59,15 @@ public sealed class TrackLetterCommandHandler(WorkflowWriter writer) : ICommandH
                     break;
                 case "Close" when !string.IsNullOrWhiteSpace(command.Reason):
                     if (letter.ReferredTo.HasValue && !letter.Acknowledged) throw WorkflowWriter.Conflict();
+                    var eligibleRecipient = letter.ReferredTo;
+                    if (letter.ResponseRequired && eligibleRecipient is Guid user &&
+                        !await access.HasAsync(user, request.UnitId, P.Request, ct).ConfigureAwait(false))
+                        eligibleRecipient = null;
                     if (letter.ResponseRequired && !await (from reply in db.Letters
                         join r in db.Requests on reply.RequestId equals r.Id
                         where reply.TenantId == tenant && r.TenantId == tenant && reply.ReplyTo == letter.Id &&
-                            r.UnitId == request.UnitId && r.Status == "Approved" && r.RequesterId == access.Actor
+                            r.UnitId == request.UnitId && r.Status == "Approved" && reply.Outgoing &&
+                            (r.RequesterId == access.Actor || r.RequesterId == eligibleRecipient)
                         select r.Id).AnyAsync(ct).ConfigureAwait(false)) throw WorkflowWriter.Conflict();
                     letter.Closed = true;
                     note = command.Reason;

@@ -69,13 +69,17 @@ public class FileAssetTests
         f.DomainEvents.ShouldHaveSingleItem();
     }
 
-    [Fact]
-    public void MarkAvailable_Should_TransitionToQuarantined_When_ScanInfected()
+    [Theory]
+    [InlineData(ScanStatus.Infected)]
+    [InlineData(ScanStatus.NotScanned)]
+    [InlineData(ScanStatus.ScanFailed)]
+    [InlineData((ScanStatus)99)]
+    public void MarkAvailable_Should_Quarantine_Unless_Clean(ScanStatus verdict)
     {
         var f = NewPending();
-        f.MarkAvailable(2048, ScanStatus.Infected);
+        f.MarkAvailable(2048, verdict);
         f.Status.ShouldBe(FileAssetStatus.Quarantined);
-        f.ScanStatus.ShouldBe(ScanStatus.Infected);
+        f.ScanStatus.ShouldBe(verdict);
     }
 
     [Fact]

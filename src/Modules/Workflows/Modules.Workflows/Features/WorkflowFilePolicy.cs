@@ -24,6 +24,18 @@ public sealed class WorkflowFilePolicy(WorkflowsDbContext db, WorkflowAccess acc
         return request is not null && await access.CanReadAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<bool> CanDownloadAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Visibility != 1 || !await CanReadAsync(context, currentUserId, cancellationToken).ConfigureAwait(false))
+            return false;
+        // Metadata must be readable while attaching. Only a sealed letter version may mint a URL.
+        return await db.Requests.AnyAsync(r => r.TenantId == access.Tenant && r.Id == context.OwnerId &&
+            (r.SourceType != "GhaylDocs" || db.Attachments.Any(a => a.TenantId == r.TenantId &&
+                a.RequestId == r.Id && a.FileId == context.FileAssetId && a.LetterVersion != null && a.Digest != null)),
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<bool> CanDeleteAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);

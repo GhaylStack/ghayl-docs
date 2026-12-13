@@ -183,7 +183,7 @@ internal static class EntityDiffBuilder
 
     // Substring match on the property name. Keep in step with JsonMaskingService's keywords.
     private static readonly string[] SensitiveKeywords =
-        ["password", "secret", "token", "apikey", "connectionstring", "securitystamp", "ocrtext", "searchtext"];
+        ["password", "secret", "token", "apikey", "connectionstring", "securitystamp", "ocrtext", "searchtext", "digest", "storagekey", "originalfilename"];
 
     private static bool IsSensitive(string propertyName) =>
         SensitiveKeywords.Any(k => propertyName.Contains(k, StringComparison.OrdinalIgnoreCase));

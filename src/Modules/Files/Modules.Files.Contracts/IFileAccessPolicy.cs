@@ -21,6 +21,9 @@ public interface IFileAccessPolicy
 
     Task<bool> CanReadAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken);
 
+    Task<bool> CanDownloadAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken)
+        => CanReadAsync(context, currentUserId, cancellationToken);
+
     Task<bool> CanDeleteAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken);
 
     /// <summary>

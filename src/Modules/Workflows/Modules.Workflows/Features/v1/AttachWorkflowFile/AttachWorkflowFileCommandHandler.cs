@@ -33,7 +33,7 @@ public sealed class AttachWorkflowFileCommandHandler(WorkflowWriter writer, IMed
                     attachment.Digest = await mediator.Send(new SealLetterCommand(command.FileId, request.Id), cancellationToken).ConfigureAwait(false);
                     attachment.LetterVersion = 1 + await db.Attachments.CountAsync(a => a.RequestId == request.Id &&
                         a.TenantId == writer.Access.Tenant, cancellationToken).ConfigureAwait(false);
-                    writer.Record(request, "AttachVersion", request.Status, attachment.Digest);
+                    writer.Record(request, "AttachVersion", request.Status, attachment.LetterVersion.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 }
                 db.Attachments.Add(attachment);
             }

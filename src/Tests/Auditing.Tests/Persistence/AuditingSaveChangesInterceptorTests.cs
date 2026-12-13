@@ -84,9 +84,12 @@ public sealed class AuditingSaveChangesInterceptorTests
     {
         var publisher = new CapturingPublisher();
         await using var db = CreateContext(publisher);
-        db.Versions.Add(new DocumentVersion { Id = 1, OcrText = "private", SearchText = "derived" });
+        db.Versions.Add(new DocumentVersion { Id = 1, OcrText = "private", SearchText = "derived", Digest = "private hash", StorageKey = "private path", OriginalFileName = "private.pdf" });
         await db.SaveChangesAsync();
         var changes = publisher.ChangesFor(nameof(DocumentVersion));
+        AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.Digest)));
+        AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.StorageKey)));
+        AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.OriginalFileName)));
         AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.OcrText)));
         AssertMasked(changes.Single(c => c.Name == nameof(DocumentVersion.SearchText)));
     }
@@ -95,6 +98,9 @@ public sealed class AuditingSaveChangesInterceptorTests
     private sealed class DocumentVersion
     {
         public int Id { get; set; }
+        public string? Digest { get; set; }
+        public string? StorageKey { get; set; }
+        public string? OriginalFileName { get; set; }
         public string? OcrText { get; set; }
         public string? SearchText { get; set; }
     }
