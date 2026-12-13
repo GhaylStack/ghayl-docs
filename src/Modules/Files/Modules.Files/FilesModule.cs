@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using GhaylDocs.Modules.Auditing.Contracts;
 using FluentValidation;
 using GhaylDocs.Framework.Eventing;
 using GhaylDocs.Framework.Jobs.Services;
@@ -80,6 +81,7 @@ public sealed class FilesModule : IModule
             .Build();
 
         var group = endpoints.MapGroup("api/v{version:apiVersion}/files")
+            .WithMetadata(new NoAuditAttribute { BodyOnly = true })
             .WithTags("Files")
             .WithApiVersionSet(versionSet)
             .RequireAuthorization();

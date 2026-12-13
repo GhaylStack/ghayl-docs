@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using GhaylDocs.Modules.Auditing.Contracts;
 using GhaylDocs.Framework.Persistence;
 using GhaylDocs.Framework.Shared.Constants;
 using GhaylDocs.Framework.Web.Modules;
@@ -53,6 +54,7 @@ public sealed class WorkflowsModule : IModule
         ArgumentNullException.ThrowIfNull(endpoints);
         var versions = endpoints.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).ReportApiVersions().Build();
         var group = endpoints.MapGroup("api/v{version:apiVersion}/workflows")
+            .WithMetadata(new NoAuditAttribute { BodyOnly = true })
             .WithTags("Workflows").WithApiVersionSet(versions).RequireAuthorization();
         group.MapCreateWorkflowVersionEndpoint();
         group.MapSetActiveWorkflowVersionEndpoint();

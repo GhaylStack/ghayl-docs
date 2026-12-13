@@ -118,7 +118,9 @@ internal static class EntityDiffBuilder
 
         // Sensitive values are masked here, before the payload leaves the interceptor: the audit row must
         // record that the value changed, never the value itself (PasswordHash, refresh tokens, secrets…).
+        // Outbox payloads include private relocation keys. Keep event identity and state only.
         bool isSensitive = IsSensitive(property.Metadata.Name) ||
+            (property.Metadata.Name == "Payload" && entry.Metadata.GetTableName() == "OutboxMessages") ||
             (entry.Metadata.GetSchema() == "workflows" && property.Metadata.Name is
                 "Subject" or "Comment" or "Party" or "Reference");
 

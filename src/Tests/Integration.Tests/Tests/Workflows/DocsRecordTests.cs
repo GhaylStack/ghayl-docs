@@ -1,3 +1,5 @@
+using GhaylDocs.Modules.Auditing.Contracts;
+using Microsoft.AspNetCore.Routing;
 using P = GhaylDocs.Modules.Workflows.Contracts.WorkflowPermissions;
 using GhaylDocs.Modules.Files.Contracts.v1.DTOs;
 using GhaylDocs.Modules.Workflows.Contracts.v1;
@@ -8,6 +10,19 @@ namespace Integration.Tests.Tests.Workflows;
 
 public sealed partial class WorkflowTests
 {
+    [Fact]
+    public void Docs_file_and_workflow_activity_omits_bodies_but_preserves_audit_events()
+    {
+        var routes = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
+        foreach (var segment in new[] { "/files/", "/workflows/" })
+        {
+            var endpoints = routes.Where(e => e.RoutePattern.RawText?.Contains(segment, StringComparison.Ordinal) == true).ToArray();
+            endpoints.ShouldNotBeEmpty();
+            foreach (var endpoint in endpoints)
+                endpoint.Metadata.GetMetadata<NoAuditAttribute>().ShouldNotBeNull().BodyOnly.ShouldBeTrue();
+        }
+    }
+
     [Fact]
     public async Task Docs_draft_retries_are_atomic_and_foreign_tenants_cannot_access_the_record()
     {
