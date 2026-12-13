@@ -10,8 +10,10 @@ let stage = "setup";
 async function tabTo(page, target) {
   await target.waitFor();
   const marks = new Set();
-  for (let i = 0; i < 240; i++) {
-    await page.keyboard.press("Tab");
+  // From the attachment picker, Submit is earlier in document order.
+  for (let i = 0; i < 160; i++) {
+    const reverse = stage === "submit" ? i < 80 : i >= 80;
+    await page.keyboard.press(reverse ? "Shift+Tab" : "Tab");
     marks.add(await page.evaluate(() => Array.from(document.querySelectorAll("*")).indexOf(document.activeElement)));
     if (await target.evaluate(el => el === document.activeElement)) {
       assert(await target.evaluate(el => el.matches(":focus-visible") &&
@@ -99,7 +101,11 @@ async function check(page) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await press("Enter");
   }
+  const start = process.argv.find(arg => arg.startsWith("--from="))?.slice(7);
+  let running = !start;
   for (const culture of ["ar-OM", "en-US"]) for (const theme of ["light", "dark"]) for (const width of [360, 768, 1440]) {
+    if ([culture, theme, width].join("-") === start) running = true;
+    if (!running) continue;
     const t = require("../clients/dashboard/src/locales/" + culture + "/workflows.json");
     await page.setViewportSize({ width, height: 900 });
     await page.evaluate(value => localStorage.setItem("GhaylDocs.theme", value), theme);
@@ -179,6 +185,7 @@ async function check(page) {
     assert.deepEqual(history.map(event => event.action), ["Create", "AttachVersion", "Submit", "Queue", "Approve", "Close"]);
     console.log("Docs QA passed", culture, theme, width);
   }
+  assert(running, "Unrecognized starting layout");
 }
 
 async function main() {
