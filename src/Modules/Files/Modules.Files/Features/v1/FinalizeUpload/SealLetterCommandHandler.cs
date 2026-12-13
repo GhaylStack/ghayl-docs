@@ -1,4 +1,5 @@
 using FluentValidation;
+using GhaylDocs.Framework.Persistence;
 using System.Net;
 using System.Security.Cryptography;
 using GhaylDocs.Framework.Core.Context;
@@ -15,7 +16,7 @@ namespace GhaylDocs.Modules.Files.Features.v1.FinalizeUpload;
 
 // Internal mediator operation. The original presigned PUT must never target the registered bytes.
 public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, IStorageService storage,
-    IHostEnvironment environment, IFileScanner scanner, ICurrentUser user, FileAccessPolicyRegistry policies) : ICommandHandler<SealLetterCommand, string>
+    AmbientDbTransactionRegistry transactions, IHostEnvironment environment, IFileScanner scanner, ICurrentUser user, FileAccessPolicyRegistry policies) : ICommandHandler<SealLetterCommand, string>
 {
     private static CustomException Invalid() => new("Invalid private PDF.", (IEnumerable<string>?)null, HttpStatusCode.Conflict);
 
@@ -28,13 +29,12 @@ public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, ISt
         if (!await policy.CanAttachAsync(command.RequestId, actor, cancellationToken).ConfigureAwait(false))
             throw new ForbiddenException();
         string? digest = null;
-        await relocator.MoveAsync(command.FileId, asset =>
+        await relocator.SealAsync(command.FileId, transactions, asset =>
         {
             if (asset.IsDeleted || asset.OwnerType != "WorkflowRequest" || asset.OwnerId != command.RequestId ||
                 asset.Visibility != Visibility.Private || asset.Status != FileAssetStatus.Available ||
                 asset.SizeBytes is < 16 or > 20971520 || !asset.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
                 throw Invalid();
-            return true;
         }, async (asset, key, ct) =>
         {
             var head = await storage.HeadObjectAsync(key, ct).ConfigureAwait(false);

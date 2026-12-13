@@ -163,5 +163,5 @@
   "regional.phoneInvalid": "Enter a valid phone number in international format. Oman contact numbers have 8 digits after +968.",
   "regional.mixedCurrencies": "Multiple currencies; amounts cannot be combined.",
   "regional.currencyUnavailable": "Top-up is unavailable for this currency until server currency support is verified.",
-  "nav.productDocs": "Correspondence register"
+  "nav.productDocs": "Correspondence"
 }

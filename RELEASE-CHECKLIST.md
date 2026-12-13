@@ -1,0 +1,20 @@
+# Ghayl Docs · مراجعة الإصدار | Release review
+
+Private candidate. The coordinator owns all merge, publication and deployment decisions. Evidence and reproduction commands live in [the test log](docs/TEST-EVIDENCE.md).
+
+- [x] Pinned source detached with licenses, notices, Tajawal OFL and dependency inventory retained.
+- [x] ProductDocsRecords generated, reviewed and tested twice with DbMigrator on disposable PostgreSQL 18.7.
+- [x] Initial local Release build, architecture and unit tests. Repeat against the final candidate SHA.
+- [x] Arabic and English handbook rebuilt and compared from a clean archive.
+- [x] Mocked Chromium register checks at 360, 768 and 1440 pixels in both themes and languages.
+- [x] Database-only backup rehearsal with 10,000 synthetic letters and 10,000 decisions.
+- [ ] Rehearse coordinated database and private object recovery on an isolated host. Compare version digests and signed download permissions after restart.
+- [ ] Confirm tenant as registration authority, UTC rollover, Muscat due-day policy, PDF limits and class vocabulary with the owner. Test year rollover and grants across unit moves.
+- [ ] Provision an approved malware scanner. Confirm rejection on scan and object-store failure. Review private orphan reconciliation on aborted transactions and audit dead-letter handling.
+- [ ] Benchmark representative labeled scans and test accessibility with real authenticated users, keyboard and a screen reader. Include contrast, empty and failure states.
+- [ ] Approve performance thresholds and run a sustained mixed workload. Validate service readiness during database outages.
+- [ ] Prove clean Windows and Linux launches and current-commit CI on the protected release path. Review all findings before distribution.
+
+## قرارات المراجعة
+
+النسخة خاصة. لا يعتمد الإطلاق قبل اختبار استعادة الملفات الخاصة وقاعدة البيانات معًا والتحقق من البصمات والصلاحيات بعد إعادة التشغيل. يلزم اعتماد جهة الترقيم والسنة وحدود الملفات والتصنيفات، وتشغيل ماسح فعلي، واختبار تعطل التخزين ومراجعة أحداث التدقيق المتعثرة. راجع دقة استخراج النص على مسوحات واقعية والإتاحة والأداء وإقلاع النظامين ونتائج التحقق للنسخة النهائية. يتولى المنسق الدمج والنشر.

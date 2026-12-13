@@ -167,7 +167,7 @@ for index, language in enumerate(["en-US", "ar-OM"]):
         path = dashboard / "locales" / language / f"{catalog}.json"
         original = path.read_text(encoding="utf-8")
         strings = json.loads(original)
-        additions = ({"nav.productDocs": labels["productName"][index]} if catalog == "common"
+        additions = ({"nav.productDocs": ["Correspondence", "سجل المراسلات"][index]} if catalog == "common"
                      else {key: values[index] for key, values in labels.items()})
         for key, value in additions.items():
             if key in strings and strings[key] != value:

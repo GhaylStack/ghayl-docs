@@ -47,11 +47,8 @@ public sealed partial class FileStorageRelocator(
     /// to leave the row untouched (for example when the re-read row no longer needs the change).
     /// Returns the asset as re-read (and possibly changed), or <c>null</c> when it does not exist.
     /// </summary>
-    public Task<FileAsset?> ApplyAsync(Guid fileAssetId, Func<FileAsset, bool> mutate,
-        CancellationToken cancellationToken = default) => MoveAsync(fileAssetId, mutate, null, cancellationToken);
-
-    internal async Task<FileAsset?> MoveAsync(Guid fileAssetId, Func<FileAsset, bool> mutate,
-        Func<FileAsset, string, CancellationToken, Task>? verifyCopy, CancellationToken cancellationToken)
+    public async Task<FileAsset?> ApplyAsync(Guid fileAssetId, Func<FileAsset, bool> mutate,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mutate);
 
@@ -77,9 +74,7 @@ public sealed partial class FileStorageRelocator(
                 }
 
                 var oldKey = asset.StorageKey;
-                var newKey = verifyCopy is null
-                    ? StorageKeyBuilder.ForVisibility(oldKey, asset.Visibility)
-                    : oldKey[..(oldKey.AsSpan().LastIndexOf('/') + 1)] + Guid.NewGuid().ToString("N") + ".pdf";
+                var newKey = StorageKeyBuilder.ForVisibility(oldKey, asset.Visibility);
                 var moves = !string.Equals(oldKey, newKey, StringComparison.Ordinal);
                 if (moves)
                 {
@@ -91,8 +86,6 @@ public sealed partial class FileStorageRelocator(
                     }
 
                     copiedKey = newKey;
-                    if (verifyCopy is not null)
-                        await verifyCopy(asset, newKey, ct).ConfigureAwait(false);
                     asset.RelocateStorage(newKey);
                 }
 
@@ -188,6 +181,33 @@ public sealed partial class FileStorageRelocator(
         catch (Exception ex)
         {
             LogDiscardCopyFailed(logger, ex, fileAssetId, copiedKey);
+        }
+    }
+
+    // Workflows owns this transaction. Defer original-key cleanup to the committed outbox.
+    internal async Task SealAsync(Guid fileId, AmbientDbTransactionRegistry transactions,
+        Action<FileAsset> validate, Func<FileAsset, string, CancellationToken, Task> verify, CancellationToken ct)
+    {
+        var ambient = transactions.Find(db.Database.GetDbConnection())
+            ?? throw new InvalidOperationException("A registration transaction is required.");
+        await db.Database.UseTransactionAsync(ambient, ct).ConfigureAwait(false);
+        var asset = await LoadLockedAsync(fileId, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("File no longer available.");
+        validate(asset);
+        var oldKey = asset.StorageKey;
+        var key = oldKey[..(oldKey.AsSpan().LastIndexOf('/') + 1)] + Guid.NewGuid().ToString("N") + ".pdf";
+        await storage.CopyAsync(oldKey, key, ct).ConfigureAwait(false);
+        try
+        {
+            await verify(asset, key, ct).ConfigureAwait(false);
+            asset.RelocateStorage(key);
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            await outbox.AddAsync(NewEvent(asset, oldKey, key), ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await storage.RemoveAsync(key, CancellationToken.None).ConfigureAwait(false);
+            throw;
         }
     }
 

@@ -17,3 +17,9 @@ __pycache__/
 *.pyc
 *.pfx
 *.key
+
+# Runtime diagnostics and private operator backups
+**/audit-dlq/
+*.dump
+*.trx
+clients/dashboard/product-report.json

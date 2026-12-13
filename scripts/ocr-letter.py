@@ -8,9 +8,9 @@ import subprocess
 import tempfile
 
 
-def read_layout(image, layout):
+def read_layout(image, layout, languages='ara+eng'):
     output = subprocess.run(
-        ['tesseract', 'stdin', 'stdout', '-l', 'ara+eng', '--psm', layout],
+        ['tesseract', 'stdin', 'stdout', '-l', languages, '--psm', layout],
         input=image, capture_output=True, timeout=45, check=True,
         env={**os.environ, 'OMP_THREAD_LIMIT': '1'})
     return output.stdout.decode('utf-8').strip()
@@ -23,7 +23,10 @@ def recognize(image):
     if any('ا' <= c <= 'ي' for c in sparse) and any('A' <= c <= 'Z' for c in sparse.upper()):
         return sparse
     block = read_layout(image, '6')
-    return '\n'.join(dict.fromkeys((sparse + '\n' + block).splitlines())).strip()
+    combined = sparse + '\n' + block
+    if not any('ا' <= c <= 'ي' for c in combined):
+        combined += '\n' + read_layout(image, '3', 'ara')
+    return '\n'.join(dict.fromkeys(combined.splitlines())).strip()
 
 
 def extract(source, expected):
