@@ -9,7 +9,8 @@ public sealed record LetterDto(Guid Id, WorkflowRequestDto Request,
     string Party, string Reference, DateOnly Due, Guid? ReplyTo, string Number, string Classification,
     bool Outgoing, bool ResponseRequired, Guid? ReferredTo, bool Acknowledged, bool Closed,
     IReadOnlyList<LetterVersionDto> Versions);
-public sealed record LetterVersionDto(Guid FileId, int Version, string Digest);
+public sealed record LetterVersionDto(Guid FileId, int Version, string Digest, bool Indexed);
+public sealed record IndexLetterCommand(Guid Id, Guid FileId, int ExpectedRevision, string Digest, string Text) : ICommand<Guid>;
 public sealed record TrackLetterCommand(Guid Id, int ExpectedRevision, string Action,
     Guid? Recipient = null, string? Reason = null) : ICommand<Guid>;
 public sealed record ListLettersQuery(Guid? RequestId, string? Search = null, Guid? UnitId = null,

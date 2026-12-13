@@ -8,18 +8,20 @@ using GhaylDocs.Modules.Files.Contracts.v1.DTOs;
 using GhaylDocs.Modules.Files.Domain;
 using GhaylDocs.Modules.Files.Services;
 using Mediator;
+using Microsoft.Extensions.Hosting;
 
 namespace GhaylDocs.Modules.Files.Features.v1.FinalizeUpload;
 
 // Internal mediator operation. The original presigned PUT must never target the registered bytes.
 public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, IStorageService storage,
-    IFileScanner scanner, ICurrentUser user, FileAccessPolicyRegistry policies) : ICommandHandler<SealLetterCommand, string>
+    IHostEnvironment environment, IFileScanner scanner, ICurrentUser user, FileAccessPolicyRegistry policies) : ICommandHandler<SealLetterCommand, string>
 {
     private static CustomException Invalid() => new("Invalid private PDF.", (IEnumerable<string>?)null, HttpStatusCode.Conflict);
 
     public async ValueTask<string> Handle(SealLetterCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
+        if (scanner is NoOpFileScanner && !environment.IsDevelopment()) throw Invalid();
         var actor = user.GetUserId().ToString();
         var policy = policies.Resolve("WorkflowRequest") ?? throw new ForbiddenException();
         if (!await policy.CanAttachAsync(command.RequestId, actor, cancellationToken).ConfigureAwait(false))

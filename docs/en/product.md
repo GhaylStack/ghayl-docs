@@ -1,29 +1,33 @@
 # Ghayl Docs | Correspondence register
 
-## Try the first workflow
+## Register and reply
 
-Open `/docs` in the organization dashboard with `Permissions.Workflows.Request` and an active unit grant. Use synthetic data during evaluation.
+Open `/docs` as a requester with `Permissions.Workflows.Request` in the responsible active unit. Use a separate reviewer with an active approval assignment and Files upload and view permissions as appropriate.
 
-1. Select Incoming, add the correspondent and external reference as text, enter the due date and subject, then choose an active unit approval path.
-2. Save the draft. With Files upload and read access, attach a PDF through the request page. Submission checks that the most recent attachment belongs to this request, is private, available and marked as PDF.
-3. After approval, choose that incoming letter under Reply to and pick a path in the same unit. Register the outgoing draft and attach its own PDF. Search by either UUID, party or external reference.
+1. Select Incoming or Outgoing. Choose a classification and the unit approval path. Enter the subject, correspondent, external reference and due day. Preserve leading zeros. For incoming correspondence, select Response required when applicable.
+2. Save the draft. Copy the register number or print the Code 39 label. A scan supplies a number to search within the authenticated register. Each tenant has separate incoming and outgoing sequences per UTC year. Drafts consume numbers. Gaps are possible.
+3. Attach a private PDF up to 20 MiB before submission. Check the version and SHA-256. While in Draft or Returned, attach another file to add a version. Previous files remain available through the same authorization policy. Refresh after a revision conflict.
+4. After incoming approval, select Outgoing and choose the parent in Reply to. Search first to find older records. The parent must be approved, open, readable and in the same unit. Registration sends nothing externally.
+5. On an approved record, the requester can refer it to another active requester in that unit by user UUID. The current recipient acknowledges receipt. Reassignment replaces referral access. To close, supply a reason. A pending acknowledgment or missing approved reply for a required response prevents closure. Closure does not destroy files.
 
-Filter the latest 100 personal records on the page. Open a record for attachments, decisions and the pinned path version. The server checks workflow access on detail reads.
+## Search and local OCR
 
-## API and persistence
+Search by number, letter UUID, parent UUID, subject, correspondent, reference, classification or indexed text. Digits and optional Arabic vowel marks are normalized for matching. Results include the latest 100 authorized matches from your records and referrals. Overdue uses the Muscat calendar. Remembering the overdue filter stores a flag for this account and tenant in this browser.
 
-- POST `/api/v1/workflows/docs` accepts `CreateLetterCommand` and returns a workflow request UUID. Supply a unique submission key for each intended draft. An identical retry by the same tenant and requester returns the existing ID. A changed payload conflicts.
-- GET `/api/v1/workflows/docs` lists personal records. Pass `?requestId=<UUID>` for a single authorized record.
-- `Modules.Workflows/Features/v1/CreateLetter/` writes the Letter and workflow request under the same transaction. The record ID is the workflow source ID. The tenant and request IDs form a composite foreign key. Workflow decisions use an expected revision.
+For a synthetic trial, download a verified version while the request is editable. In a restricted offline workspace with Poppler, Python 3 and Tesseract Arabic and English data, run:
 
-## Deployment and verification
+```sh
+python3 scripts/ocr-letter.py letter.pdf SHA256_FROM_VERSION private-result.json
+```
 
-The integration script updates the generated Workflows module, its context and dashboard. Generate and inspect `ProductDocsRecords` using `scripts/migration-plan.json` before deployment. Back up the affected tenant databases, then use DbMigrator on disposable tenants. Check repeat migration and restoration before rollout. Restore application and database together if rollback is needed.
+Review the JSON locally and select it under Index local OCR for that version. Delete temporary copies according to policy. Input is limited to 10 pages and 32,000 UTF-16 units. The requester supplies the derived text once. Matching the digest links it to a version but cannot prove transcription accuracy. The API returns no OCR excerpts. Keep the JSON as private as the original.
 
-`LetterTests.cs` covers input validation. `DocsRecordTests.cs` covers concurrent retries, conflicting payloads, reserved source identifiers and cross-tenant denial. `tests/workflows/docs.spec.ts` uses mocked HTTP responses. The scripts passed repeat-application checks on renamed source excerpts. Client syntax was parsed. Compilation, migrations, integration and browser runs require separate CI evidence.
+## HTTP and storage
 
-## Boundaries
+Use the authenticated tenant context. POST `/api/v1/workflows/docs` accepts `CreateLetterCommand` and returns the request UUID. Reuse the submission key only for identical retries. A changed payload conflicts. The tenant lock serializes allocation and a unique index guards the sequence. A due date is a calendar day, independent of UI culture. Classifications are General, Finance, Legal and Operations.
 
-Register IDs are UUIDs. Due dates use the browser calendar. A reply records intent only and sends nothing. MIME metadata does not verify file contents. No immutable archival copy, OCR, consecutive annual numbering, retention policy or delivery receipt is supplied.
+GET the same path with `search`, `unitId`, `outgoing` and `overdueBefore` or use `requestId` for authorized detail. POST `/api/v1/workflows/requests/attachments` with id, fileId and expectedRevision. POST `/api/v1/workflows/docs/index` with id, fileId, expectedRevision, digest and text. POST `/api/v1/workflows/docs/track` with id, expectedRevision and action (Refer with recipient, Acknowledge or Close with reason). Read the workflow history for actors, times, actions and notes.
 
-[Competitor research and proposed roadmap](../research/competitors.md)
+## Operator checks
+
+Review ProductDocsRecords in the Workflows migrations. Back up each tenant database with its private object store. Apply DbMigrator twice in isolation, restore into a separate environment, verify journal order and recompute every version digest. Restore the matching application, database and object snapshot together for rollback. See [limits](known-limitations.md) and [deployment](deployment.md).

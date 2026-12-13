@@ -60,16 +60,9 @@ public sealed partial class WorkflowTests
         var url = $"{Base}/docs?requestId={id}";
         (await reviewer.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n"u8.ToArray();
-        using var upload = await admin.PostAsJsonAsync("/api/v1/files/upload-url",
-            new { ownerType = "WorkflowRequest", ownerId = id, fileName = "letter.pdf", contentType = "application/pdf",
-                sizeBytes = bytes.Length, visibility = 1, category = "Document" });
-        var signed = await upload.DeserializeAsync<PresignedUploadResponse>();
         using var raw = new HttpClient();
-        using var content = new ByteArrayContent(bytes);
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        (await raw.PutAsync(signed.UploadUrl, content)).EnsureSuccessStatusCode();
-        (await admin.PostAsync($"/api/v1/files/{signed.FileAssetId}/finalize", null)).EnsureSuccessStatusCode();
-        await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId });
+        var signed = await UploadLetterAsync(admin, id, bytes);
+        await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId, expectedRevision = 1 });
         (await ActAsync(admin, id, 2, "Submit")).EnsureSuccessStatusCode();
         var record = (await reviewer.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
         record.Request.Status.ShouldBe("Pending");
@@ -94,5 +87,64 @@ public sealed partial class WorkflowTests
         await PostAsync(staff, "docs/track", new TrackLetterCommand(id, 6, "Acknowledge"));
         await PostAsync(admin, "docs/track", new TrackLetterCommand(id, 7, "Close", Reason: "Resolved"));
         (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Closed.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Docs_private_versions_reject_spoofed_bytes_stale_writes_and_unauthorized_search()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var path = await PathAsync(admin, unit, await ActorAsync(admin));
+        var command = new CreateLetterCommand(path, Guid.NewGuid(), "Versions", "جهة", "00017",
+            new DateOnly(2025, 2, 1), null, ResponseRequired: true);
+        var id = await PostAsync(admin, "docs", command);
+        var bad = await UploadLetterAsync(admin, id, "This is a text file pretending to be a PDF"u8.ToArray());
+        async Task<HttpStatusCode> Attach(Guid fileId, int expectedRevision)
+        {
+            using var response = await admin.PostAsJsonAsync($"{Base}/requests/attachments", new { id, fileId, expectedRevision });
+            return response.StatusCode;
+        }
+        (await Attach(bad.FileAssetId, 1)).ShouldBe(HttpStatusCode.Conflict);
+        var first = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
+        var second = "%PDF-1.7\n2 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
+        var original = await UploadLetterAsync(admin, id, first);
+        var correction = await UploadLetterAsync(admin, id, second);
+        (await Attach(original.FileAssetId, 1)).ShouldBe(HttpStatusCode.OK);
+        (await Attach(correction.FileAssetId, 1)).ShouldBe(HttpStatusCode.Conflict);
+        (await Attach(correction.FileAssetId, 2)).ShouldBe(HttpStatusCode.OK);
+        var url = $"{Base}/docs?requestId={id}";
+        var versions = (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Versions;
+        versions.Select(v => v.Version).ShouldBe([1, 2]);
+        versions[0].Digest.ShouldBe(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(first)));
+        versions[1].Digest.ShouldBe(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(second)));
+        var phrase = Guid.NewGuid().ToString("N");
+        var index = new IndexLetterCommand(id, original.FileAssetId, 3, versions[0].Digest, phrase);
+        await PostAsync(admin, "docs/index", index);
+        var search = $"{Base}/docs?search={phrase}";
+        (await admin.GetFromJsonAsync<List<LetterDto>>(search))!.Single().Request.Id.ShouldBe(id);
+        var (_, address) = await _scenario.CreateUserAsync(admin, P.Request, "Permissions.Files.View");
+        using var outsider = await _auth.CreateAuthenticatedClientAsync(address, TestConstants.DefaultPassword);
+        (await outsider.GetFromJsonAsync<List<LetterDto>>(search))!.ShouldBeEmpty();
+        (await outsider.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await outsider.GetAsync($"/api/v1/files/{original.FileAssetId}/url")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await admin.DeleteAsync($"/api/v1/files/{original.FileAssetId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ActAsync(admin, id, 4, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(admin, id, 6, "Approve")).EnsureSuccessStatusCode();
+        var close = new TrackLetterCommand(id, 7, "Close", Reason: "Missing reply");
+        (await admin.PostAsJsonAsync($"{Base}/docs/track", close)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    private static async Task<PresignedUploadResponse> UploadLetterAsync(HttpClient admin, Guid id, byte[] bytes)
+    {
+        using var upload = await admin.PostAsJsonAsync("/api/v1/files/upload-url",
+            new { ownerType = "WorkflowRequest", ownerId = id, fileName = "letter.pdf", contentType = "application/pdf",
+                sizeBytes = bytes.Length, visibility = 1, category = "Document" });
+        var signed = await upload.DeserializeAsync<PresignedUploadResponse>();
+        using var raw = new HttpClient();
+        using var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+        (await raw.PutAsync(signed.UploadUrl, content)).EnsureSuccessStatusCode();
+        (await admin.PostAsync($"/api/v1/files/{signed.FileAssetId}/finalize", null)).EnsureSuccessStatusCode();
+        return signed;
     }
 }

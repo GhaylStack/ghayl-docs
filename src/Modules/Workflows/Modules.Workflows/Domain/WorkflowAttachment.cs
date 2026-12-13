@@ -9,6 +9,7 @@ public sealed class WorkflowAttachment : AggregateRoot<Guid>, IAuditableEntity
     public string TenantId { get; internal set; } = default!;
     public Guid RequestId { get; internal set; }
     public int? LetterVersion { get; internal set; }
+    public string? OcrText { get; internal set; }
     public string? Digest { get; internal set; }
     public Guid FileId { get; internal set; }
     public DateTimeOffset CreatedOnUtc { get; internal set; }

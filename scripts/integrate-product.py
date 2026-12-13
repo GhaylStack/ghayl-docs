@@ -71,6 +71,9 @@ replace("Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs", "           
 replace("@pages/workflows/page.tsx", "        key={action} disabled={write.isPending}", "        key={action} disabled={write.isPending || (action === \"Submit\" && r.sourceType === \"GhaylDocs\" && !attachments.length)}")
 
 labels = {
+  "IndexLetter": ["Index local OCR", "فهرسة النص المستخرج محليًا"],
+  "ocrInvalid": ["Check the local OCR file and version digest.", "تحقق من ملف النص وبصمة النسخة."],
+  "ocrReady": ["Indexed", "مفهرس"],
   "General": ["General", "عام"],
   "Legal": ["Legal", "قانوني"],
   "Finance": ["Finance", "مالي"],

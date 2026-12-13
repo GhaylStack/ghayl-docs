@@ -25,7 +25,7 @@ public sealed record ActOnWorkflowCommand(Guid Id, int ExpectedRevision, string 
 public sealed record GrantWorkflowDelegationCommand(Guid UnitId, Guid DelegateId, string Permission,
     DateTimeOffset StartsAt, DateTimeOffset EndsAt) : ICommand<Guid>;
 public sealed record RevokeWorkflowDelegationCommand(Guid Id) : ICommand<Guid>;
-public sealed record AttachWorkflowFileCommand(Guid Id, Guid FileId) : ICommand<Guid>;
+public sealed record AttachWorkflowFileCommand(Guid Id, Guid FileId, int? ExpectedRevision = null) : ICommand<Guid>;
 public sealed record ListWorkflowDefinitionsQuery : IQuery<IReadOnlyList<DefinitionVersionDto>>;
 public sealed record ListMyWorkflowRequestsQuery : IQuery<IReadOnlyList<WorkflowRequestDto>>;
 public sealed record ListWorkflowTasksQuery : IQuery<IReadOnlyList<WorkflowRequestDto>>;

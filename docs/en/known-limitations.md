@@ -1,12 +1,12 @@
 # Known limitations
 
-A reply link records intent only. MIME metadata cannot prove file safety. There is no delivery confirmation, annual numbering or legal retention workflow.
+Registration does not confirm delivery. Header and trailer checks cannot establish PDF safety. Development uses a simulated scanner. Outside Development a real scanner is required. Legal retention and disposition are deferred.
 
 ## Access boundary
 
 Use a requester with an active unit grant and a separate reviewer with `Permissions.Workflows.Approve` on an active approval path. Use a test account with Files upload and read access.
 
-The dashboard shows up to 100 recent personal records. Check authorization for each detail view.
+The dashboard shows up to 100 authorized matches including referrals. Check authorization for each detail view.
 
 ## Deployment decision
 

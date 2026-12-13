@@ -59,7 +59,7 @@ public sealed class CreateLetterCommandHandler(WorkflowWriter writer) : ICommand
                 .MaxAsync(x => (int?)x.Sequence, ct).ConfigureAwait(false);
             var sequence = checked((last ?? 0) + 1);
             var prefix = outgoing ? "OUT" : "IN";
-            var number = FormattableString.Invariant($"{prefix}-{year:D4}-{sequence:D6}");
+            var number = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{prefix}-{year:D4}-{sequence:D6}");
             var record = new Letter
             {
                 TenantId = tenant, RequestId = request.Id, RequesterId = actor, SubmissionKey = command.SubmissionKey,

@@ -29,6 +29,7 @@ public sealed class AttachWorkflowFileCommandHandler(WorkflowWriter writer, IMed
                 var attachment = new WorkflowAttachment { TenantId = writer.Access.Tenant, RequestId = request.Id, FileId = command.FileId };
                 if (request.SourceType == "GhaylDocs")
                 {
+                    if (command.ExpectedRevision != request.Revision || file.ScanStatus != 1) throw WorkflowWriter.Conflict();
                     attachment.Digest = await mediator.Send(new SealLetterCommand(command.FileId, request.Id), cancellationToken).ConfigureAwait(false);
                     attachment.LetterVersion = 1 + await db.Attachments.CountAsync(a => a.RequestId == request.Id &&
                         a.TenantId == writer.Access.Tenant, cancellationToken).ConfigureAwait(false);

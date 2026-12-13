@@ -79,7 +79,7 @@ public sealed partial class FileStorageRelocator(
                 var oldKey = asset.StorageKey;
                 var newKey = verifyCopy is null
                     ? StorageKeyBuilder.ForVisibility(oldKey, asset.Visibility)
-                    : oldKey[..(oldKey.LastIndexOf('/') + 1)] + Guid.NewGuid().ToString("N") + ".pdf";
+                    : oldKey[..(oldKey.AsSpan().LastIndexOf('/') + 1)] + Guid.NewGuid().ToString("N") + ".pdf";
                 var moves = !string.Equals(oldKey, newKey, StringComparison.Ordinal);
                 if (moves)
                 {

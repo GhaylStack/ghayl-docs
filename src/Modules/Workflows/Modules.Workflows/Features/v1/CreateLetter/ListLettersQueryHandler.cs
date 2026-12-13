@@ -1,11 +1,13 @@
 using GhaylDocs.Modules.Workflows.Contracts.v1;
 using GhaylDocs.Modules.Workflows.Data;
+using GhaylDocs.Modules.Organizations.Contracts;
+using GhaylDocs.Modules.Workflows.Contracts;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 
 namespace GhaylDocs.Modules.Workflows.Features.v1.CreateLetter;
 
-public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAccess access)
+public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAccess access, IOrganizationParticipants organizations)
     : IQueryHandler<ListLettersQuery, IReadOnlyList<LetterDto>>
 {
     public async ValueTask<IReadOnlyList<LetterDto>> Handle(ListLettersQuery query, CancellationToken cancellationToken)
@@ -21,7 +23,11 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
         else
         {
             var actor = access.Actor;
-            rows = rows.Where(x => x.Request.RequesterId == actor || x.Record.ReferredTo == actor);
+            if (!await access.ActiveUserAsync(actor, cancellationToken).ConfigureAwait(false)) return [];
+            var units = await organizations.ListActiveUnitsAsync(WorkflowPermissions.Request, cancellationToken).ConfigureAwait(false);
+            var allowed = units.Select(u => u.Id).ToArray();
+            rows = rows.Where(x => allowed.Contains(x.Request.UnitId) && (x.Request.RequesterId == actor ||
+                (x.Record.ReferredTo == actor && x.Request.Status == "Approved")));
             if (query.UnitId is Guid unit) rows = rows.Where(x => x.Request.UnitId == unit);
             if (query.Outgoing is bool outgoing) rows = rows.Where(x => x.Record.Outgoing == outgoing);
             if (query.OverdueBefore is DateOnly day)
@@ -32,7 +38,9 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
             {
                 if (query.Search.Length > 240) throw WorkflowWriter.Conflict();
                 var term = RegisterText.Normalize(query.Search);
-                rows = rows.Where(x => x.Record.SearchText.Contains(term));
+                rows = rows.Where(x => x.Record.SearchText.Contains(term) ||
+                    db.Attachments.Any(a => a.TenantId == tenant && a.RequestId == x.Request.Id &&
+                        a.OcrText != null && a.OcrText.Contains(term)));
             }
         }
 
@@ -40,13 +48,13 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
         foreach (var row in await rows.OrderByDescending(x => x.Request.Id).Take(100)
             .ToListAsync(cancellationToken).ConfigureAwait(false))
         {
-            if (!await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
+            if (query.RequestId.HasValue && !await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
             var record = row.Record;
             var versions = new List<LetterVersionDto>();
             if (query.RequestId.HasValue)
                 versions = await db.Attachments.Where(a => a.TenantId == tenant && a.RequestId == record.RequestId &&
                     a.LetterVersion != null).OrderBy(a => a.LetterVersion)
-                    .Select(a => new LetterVersionDto(a.FileId, a.LetterVersion!.Value, a.Digest!))
+                    .Select(a => new LetterVersionDto(a.FileId, a.LetterVersion!.Value, a.Digest!, a.OcrText != null))
                     .ToListAsync(cancellationToken).ConfigureAwait(false);
             result.Add(new LetterDto(row.Record.Id, WorkflowProjection.Request(row.Request),
                 row.Record.Party, row.Record.Reference, row.Record.Due, record.ReplyTo, record.Number, record.Classification,

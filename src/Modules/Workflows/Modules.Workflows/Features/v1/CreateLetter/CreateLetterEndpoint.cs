@@ -34,3 +34,11 @@ public static class TrackLetterEndpoint
             Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
             .WithName("TrackLetter").RequirePermission(WorkflowPermissions.Request);
 }
+
+public static class IndexLetterEndpoint
+{
+    internal static RouteHandlerBuilder MapIndexLetterEndpoint(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/docs/index", async (IndexLetterCommand command, IMediator mediator, CancellationToken ct) =>
+            Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
+            .WithName("IndexLetter").RequirePermission(WorkflowPermissions.Request);
+}

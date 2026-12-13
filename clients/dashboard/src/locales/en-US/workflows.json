@@ -100,5 +100,8 @@
   "docPrint": "Print barcode",
   "docUnit": "Filter by approval unit",
   "docNumber": "Registration number",
-  "docResults": "Latest 100 matches including referrals"
+  "docResults": "Latest 100 matches including referrals",
+  "IndexLetter": "Index local OCR",
+  "ocrInvalid": "Check the local OCR file and version digest.",
+  "ocrReady": "Indexed"
 }

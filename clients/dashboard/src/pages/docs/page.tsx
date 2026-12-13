@@ -26,6 +26,7 @@ function Workspace({ scope }: { scope: string }) {
   const { t } = useTranslation("workflows");
   const navigate = useNavigate();
   const paths = useWorkflow<Definition[]>("definitions");
+  const units = useWorkflow<{ id: string; name: string; arabicName?: string }[]>("units?permission=Permissions.Workflows.Request");
   const rows = useWorkflow<Letter[]>("docs");
   const write = useWorkflowWrite();
   const preference = "docs-overdue:" + scope;
@@ -47,7 +48,7 @@ function Workspace({ scope }: { scope: string }) {
   if (!rows.data || !paths.data) return <p role="status">{t("loading")}</p>;
   const choices = paths.data.filter(path => path.active && (!parent || path.unitId === parent.request.unitId));
   const filtered = results.data ?? [];
-  const units = new Map(choices.map(path => [path.unitId, path.name]));
+
   return <div className="space-y-5">
     <EntityPageHeader title={t("productName")} icon={workflowIcons.requests} />
     <EntityListCard className="space-y-4 p-4">
@@ -69,7 +70,7 @@ function Workspace({ scope }: { scope: string }) {
         </select></label>
         {outgoing ? <label>{t("productReply")}<select className={selectStyle} value={replyTo} onChange={event => setReplyTo(event.target.value)}>
           <option value="">{t("productPick")}</option>
-          {rows.data.filter(r => !r.outgoing && !r.closed && r.request.status === "Approved").map(r =>
+          {Array.from(new Map([...rows.data, ...filtered].map(r => [r.id, r])).values()).filter(r => !r.outgoing && !r.closed && r.request.status === "Approved").map(r =>
             <option value={r.id} key={r.id}>{r.reference} · {r.request.subject}</option>)}
         </select></label> : <label className="flex items-center gap-2">
           <input type="checkbox" name="responseRequired" />{t("docRequired")}</label>}
@@ -101,7 +102,7 @@ function Workspace({ scope }: { scope: string }) {
       }}>
         <label>{t("docSearch")}<Input type="search" name="search" dir="auto" maxLength={240} /></label>
         <label>{t("docUnit")}<select className={selectStyle} name="unit"><option value="">{t("docAll")}</option>
-          {[...units].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+          {units.data?.map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select></label>
         <label>{t("docDirection")}<select className={selectStyle} name="direction"><option value="">{t("docAll")}</option>
           <option value="false">{t("productInbound")}</option><option value="true">{t("productOutbound")}</option></select></label>
         <div className="flex flex-wrap items-center gap-3">

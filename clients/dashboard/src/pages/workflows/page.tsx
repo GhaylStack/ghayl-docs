@@ -97,7 +97,7 @@ function RequestDetails({ id }: { id: string }) {
       {attachments.map(file => <Attachment key={file} id={file} />)}
       {editable && user?.permissions.includes("Permissions.Files.Upload") && <FileDropzone
         options={{ ownerType: "WorkflowRequest", ownerId: id, visibility: Visibility.Private, category: "Document" }}
-        onUploaded={file => write.mutate({ path: "requests/attachments", body: { id, fileId: file.id } })} />}
+        onUploaded={file => write.mutate({ path: "requests/attachments", body: { id, fileId: file.id, expectedRevision: r.revision } })} />}
     </EntityListCard></>;
 }
 

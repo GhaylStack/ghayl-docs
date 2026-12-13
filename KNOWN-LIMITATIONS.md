@@ -1,7 +1,7 @@
 # Ghayl Docs scope
 
-A reply link records intent only. MIME metadata cannot prove file safety. There is no delivery confirmation, annual numbering or legal retention workflow.
+Registration does not confirm delivery. Header and trailer checks cannot establish PDF safety. Development uses a simulated scanner. Outside Development a real scanner is required. Legal retention and disposition are deferred.
 
-يثبت رابط الرد نية الرد فقط. لا يضمن نوع الملف سلامة محتواه. لا يوجد إثبات تسليم أو ترقيم سنوي أو مسار حفظ قانوني.
+لا يثبت التسجيل التسليم. لا يكفي فحص بداية ملف PDF ونهايته لإثبات سلامته. بيئة التطوير تحاكي الفحص ويلزم ماسح حقيقي خارجها. سياسات الاستبقاء والإتلاف مؤجلة.
 
 [Current limits](docs/en/known-limitations.md) · [القيود المعروفة](docs/ar/known-limitations.md) · [Verification](docs/TEST-EVIDENCE.md)

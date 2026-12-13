@@ -11,7 +11,7 @@ public sealed class ListWorkflowUnitsQueryHandler(IOrganizationParticipants orga
     public async ValueTask<IReadOnlyList<WorkflowUnitDto>> Handle(ListWorkflowUnitsQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        if (query.Permission is not (WorkflowPermissions.ManageDefinitions or WorkflowPermissions.Delegate))
+        if (query.Permission is not (WorkflowPermissions.Request or WorkflowPermissions.ManageDefinitions or WorkflowPermissions.Delegate))
             throw new ForbiddenException();
         var units = await organizations.ListActiveUnitsAsync(query.Permission, cancellationToken).ConfigureAwait(false);
         return units.Select(u => new WorkflowUnitDto(u.Id, u.Name, u.ArabicName)).ToList();

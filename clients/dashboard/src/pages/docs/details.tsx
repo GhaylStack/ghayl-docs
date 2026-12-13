@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RequestRow } from "@/api/workflows";
 import { ErrorBand } from "@/components/list";
@@ -13,7 +14,7 @@ export type Letter = {
   request: RequestRow;
   number: string; classification: "General" | "Finance" | "Legal" | "Operations";
   outgoing: boolean; responseRequired: boolean; closed: boolean; acknowledged: boolean; referredTo: string | null;
-  versions: { fileId: string; version: number; digest: string }[];
+  versions: { fileId: string; version: number; digest: string; indexed: boolean }[];
   party: string; reference: string; due: string; replyTo: string | null;
 };
 
@@ -36,6 +37,7 @@ export function DocsSummary({ row }: { row: Letter }) {
 export function DocsDetails({ id }: { id: string }) {
   const { t } = useTranslation("workflows");
   const { user } = useAuth();
+  const [invalid, setInvalid] = useState(false);
   const write = useWorkflowWrite();
   const record = useWorkflow<Letter[]>("docs?requestId=" + encodeURIComponent(id));
   if (record.error) return <ErrorBand message={t("forbidden")} />;
@@ -46,8 +48,26 @@ export function DocsDetails({ id }: { id: string }) {
   const approved = !row.closed && row.request.status === "Approved";
   return <div className="space-y-3 rounded-lg border p-3 [overflow-wrap:anywhere]">
     <Barcode value={row.number} />
-    {row.versions.map(v => <p key={v.fileId}>{t("version")} {v.version} · <bdi>{v.fileId}</bdi>
-      <code className="block text-xs" dir="ltr">SHA-256 {v.digest}</code></p>)}
+    {invalid && <ErrorBand message={t("ocrInvalid")} />}
+    {row.versions.map(v => <div key={v.fileId}>{t("version")} {v.version} · <bdi>{v.fileId}</bdi>
+      <code className="block text-xs" dir="ltr">SHA-256 {v.digest}</code>
+      {v.indexed ? <span>{t("ocrReady")}</span> :
+        user?.id === row.request.requesterId && ["Draft", "Returned"].includes(row.request.status) &&
+        <label>{t("IndexLetter")}<Input type="file" accept=".json" disabled={write.isPending} onChange={async event => {
+          const file = event.currentTarget.files?.[0];
+          if (!file) return;
+          event.currentTarget.value = "";
+          setInvalid(false);
+          try {
+            if (file.size > 210000) throw new Error();
+            const data = JSON.parse(await file.text());
+            if (data.digest !== v.digest || typeof data.text !== "string" || !data.text.trim() || data.text.length > 32000)
+              throw new Error();
+            write.mutate({ path: "docs/index", body: { id, fileId: v.fileId, expectedRevision: row.request.revision,
+              digest: v.digest, text: data.text } });
+          } catch { setInvalid(true); }
+        }} /></label>}
+    </div>)}
     {row.referredTo && <p>{t("Refer")} · <bdi>{row.referredTo}</bdi> {row.acknowledged && t("docReceived")}</p>}
     {approved && user?.id === row.referredTo && !row.acknowledged &&
       <Button disabled={write.isPending} onClick={() => track("Acknowledge")}>{t("Acknowledge")}</Button>}

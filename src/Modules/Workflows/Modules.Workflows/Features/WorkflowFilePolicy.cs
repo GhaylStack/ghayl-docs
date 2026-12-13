@@ -27,6 +27,9 @@ public sealed class WorkflowFilePolicy(WorkflowsDbContext db, WorkflowAccess acc
     public async Task<bool> CanDeleteAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
+        // A deletion racing registration must never break the sealed document.
+        if (await db.Requests.AnyAsync(r => r.Id == context.OwnerId && r.SourceType == "GhaylDocs", cancellationToken)
+            .ConfigureAwait(false)) return false;
         return await CanAttachAsync(context.OwnerId, currentUserId, cancellationToken).ConfigureAwait(false) &&
             !await db.Attachments.AnyAsync(a => a.FileId == context.FileAssetId, cancellationToken).ConfigureAwait(false);
     }
