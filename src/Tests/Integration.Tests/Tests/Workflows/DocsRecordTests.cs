@@ -15,6 +15,9 @@ namespace Integration.Tests.Tests.Workflows;
 
 public sealed partial class WorkflowTests
 {
+    private static byte[] LetterPdf(int version) =>
+        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Letters", $"sample-{version}.pdf"));
+
     [Fact]
     public void Docs_file_and_workflow_activity_omits_bodies_but_preserves_audit_events()
     {
@@ -79,7 +82,7 @@ public sealed partial class WorkflowTests
         var id = await PostAsync(admin, "docs", command);
         var url = $"{Base}/docs?requestId={id}";
         (await reviewer.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n"u8.ToArray();
+        var bytes = LetterPdf(1);
         var signed = await UploadLetterAsync(admin, id, bytes);
         await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId, expectedRevision = 1 });
         (await ActAsync(admin, id, 2, "Submit")).EnsureSuccessStatusCode();
@@ -136,8 +139,11 @@ public sealed partial class WorkflowTests
             return response.StatusCode;
         }
         (await Attach(bad.FileAssetId, 1)).ShouldBe(HttpStatusCode.Conflict);
-        var first = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
-        var second = "%PDF-1.7\n2 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
+        var catalogOnly = await UploadLetterAsync(admin, id,
+            "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray());
+        (await Attach(catalogOnly.FileAssetId, 1)).ShouldBe(HttpStatusCode.Conflict);
+        var first = LetterPdf(1);
+        var second = LetterPdf(2);
         var original = await UploadLetterAsync(admin, id, first);
         var correction = await UploadLetterAsync(admin, id, second);
         var originalUrl = $"/api/v1/files/{original.FileAssetId}/url";
@@ -206,7 +212,7 @@ public sealed partial class WorkflowTests
         var path = await PathAsync(admin, await NewUnitAsync(admin), await ActorAsync(admin));
         var id = await PostAsync(admin, "docs", new CreateLetterCommand(path, Guid.NewGuid(), "Recovery",
             "جهة", "00017", new DateOnly(2031, 4, 3), null));
-        var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
+        var bytes = LetterPdf(1);
         var upload = await UploadLetterAsync(admin, id, bytes);
         using (var scope = factory.Services.CreateScope())
         {

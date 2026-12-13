@@ -41,4 +41,7 @@
         <ProjectReference Include="..\..\Host\GhaylDocs.Api\GhaylDocs.Api.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <None Update="Fixtures/Letters/*.pdf" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>

@@ -11,6 +11,7 @@ using GhaylDocs.Modules.Files.Domain;
 using GhaylDocs.Modules.Files.Services;
 using Mediator;
 using Microsoft.Extensions.Hosting;
+using UglyToad.PdfPig;
 
 namespace GhaylDocs.Modules.Files.Features.v1.FinalizeUpload;
 
@@ -18,6 +19,29 @@ namespace GhaylDocs.Modules.Files.Features.v1.FinalizeUpload;
 public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, IStorageService storage,
     AmbientDbTransactionRegistry transactions, IHostEnvironment environment, IFileScanner scanner, ICurrentUser user, FileAccessPolicyRegistry policies) : ICommandHandler<SealLetterCommand, string>
 {
+    // Parse only the immutable copy after screening. Markers alone do not establish a page tree.
+    private static bool HasReadablePages(byte[] bytes, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var document = PdfDocument.Open(bytes, ParsingOptions.LenientParsingOff);
+            if (document.IsEncrypted || document.NumberOfPages < 1) return false;
+            for (var index = 1; index <= document.NumberOfPages; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var page = document.GetPage(index);
+                if (!double.IsFinite(page.Width) || !double.IsFinite(page.Height) ||
+                    page.Width <= 0 || page.Height <= 0) return false;
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+        {
+            // Invalid input must abort the copy without exposing parser details.
+            return false;
+        }
+    }
+
     private static CustomException Invalid() => new("Invalid private PDF.", (IEnumerable<string>?)null, HttpStatusCode.Conflict);
 
     public async ValueTask<string> Handle(SealLetterCommand command, CancellationToken cancellationToken)
@@ -51,6 +75,7 @@ public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, ISt
             await stream.ReadExactlyAsync(bytes, ct).ConfigureAwait(false);
             if (!bytes.AsSpan().StartsWith("%PDF-"u8) || !((ReadOnlySpan<byte>)bytes).TrimEnd(" \r\n\t"u8).EndsWith("%%EOF"u8))
                 throw Invalid();
+            if (!HasReadablePages(bytes, ct)) throw Invalid();
             digest = Convert.ToHexString(SHA256.HashData(bytes));
         }, cancellationToken).ConfigureAwait(false);
         return digest ?? throw Invalid();

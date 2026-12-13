@@ -55,7 +55,7 @@ async function check(page) {
     assert.equal(response.status(), 200);
     const id = await response.json();
     async function attach(id, revision, marker) {
-      const bytes = Buffer.from("%PDF-1.7\n" + marker + " 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
+      const bytes = fs.readFileSync(require("node:path").join(__dirname, "../src/Tests/Integration.Tests/Fixtures/Letters", "sample-" + marker + ".pdf"));
       const signed = await api("files/upload-url", {
         ownerType: "WorkflowRequest", ownerId: id, fileName: "letter.pdf",
         contentType: "application/pdf", sizeBytes: bytes.length, visibility: 1, category: "Document",

@@ -157,7 +157,7 @@ async function check(page) {
       stage = "upload";
       const attached = page.waitForResponse(r => r.url().endsWith("/workflows/requests/attachments") && r.request().method() === "POST");
       await chooser.setFiles({ name: "letter.pdf", mimeType: "application/pdf",
-        buffer: Buffer.from("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n") });
+        buffer: fs.readFileSync(require("node:path").join(__dirname, "../src/Tests/Integration.Tests/Fixtures/Letters", "sample-1.pdf")) });
       assert.equal((await attached).status(), 200);
       stage = "submit";
       await page.locator("code").first().waitFor();

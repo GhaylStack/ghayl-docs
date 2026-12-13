@@ -21,7 +21,7 @@ public sealed partial class WorkflowTests
             new DateOnly(2032, 2, 29), null);
         var id = await PostAsync(admin, "docs", command);
         var unrelated = await PostAsync(admin, "docs", command with { SubmissionKey = Guid.NewGuid() });
-        var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
+        var bytes = LetterPdf(1);
         var upload = await UploadLetterAsync(admin, id, bytes);
         var fileId = upload.FileAssetId;
         var attach = new { id, fileId, expectedRevision = 1 };
