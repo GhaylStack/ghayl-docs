@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -23,7 +24,7 @@ def compact_lines(image):
     # Locate text bands by horizontal ink density, ignoring isolated side borders and rules.
     small = page.resize((128, page.height), Image.Resampling.BOX)
     spans = []
-    for y, value in enumerate(small.resize((1, page.height), Image.Resampling.BOX).getdata()):
+    for y, value in enumerate(small.resize((1, page.height), Image.Resampling.BOX).tobytes()):
         if 105 < value < 243:
             if not spans or y > spans[-1][1] + max(7, page.height // 90):
                 spans.append([y, y])
@@ -42,7 +43,7 @@ def compact_lines(image):
     y = 10
     for row in lines:
         merged.paste(row, (20, y))
-        y += row.height+12
+        y += row.height + 12
     data = BytesIO()
     merged.save(data, format='PNG')
     return data.getvalue()
@@ -73,15 +74,26 @@ def extract(source, expected):
     with tempfile.TemporaryDirectory() as directory:
         pdf = Path(directory) / 'input.pdf'
         pdf.write_bytes(data)
-        # Page 11 is a sentinel. Never silently index a partial document.
+        # The version can be indexed only once. Check even the final page against
+        # the PDF inventory instead of assuming a successful render is complete.
+        info = subprocess.run(['pdfinfo', str(pdf)], check=True, timeout=30, capture_output=True)
+        counts = re.findall(rb'^Pages:[ \t]+([0-9]+)[ \t]*\r?$', info.stdout, re.MULTILINE)
+        if len(counts) != 1 or not 1 <= (count := int(counts[0])) <= 10:
+            raise ValueError('Expected one to ten pages')
         subprocess.run(['pdftoppm', '-png', '-scale-to', '2200', '-l', '11', str(pdf),
                         str(Path(directory) / 'page')], check=True, timeout=90, capture_output=True)
-        pages = sorted(Path(directory).glob('page-*.png'))
-        if not 1 <= len(pages) <= 10:
-            raise ValueError('Expected one to ten pages')
-        text = '\n'.join(recognize(page.read_bytes()) for page in pages)
-        if not text.strip() or len(text.encode('utf-16-le')) > 64000:
-            raise ValueError('Missing or excessive OCR output')
+        pages = sorted(Path(directory).glob('page-*.png'), key=lambda p: int(p.stem[5:]))
+        if [int(page.stem[5:]) for page in pages] != list(range(1, count + 1)):
+            raise ValueError('Incomplete PDF rendering')
+        results = []
+        for number, page in enumerate(pages, 1):
+            output = recognize(page.read_bytes())
+            if not output.strip():
+                raise ValueError(f'No OCR text on page {number}. Review the original locally.')
+            results.append(output)
+        text = '\n'.join(results)
+        if len(text.encode('utf-16-le')) > 64000:
+            raise ValueError('Excessive OCR output')
         return {'digest': digest, 'text': text}
 
 
