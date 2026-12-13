@@ -40,6 +40,7 @@ public sealed class LetterTests
         var validator = new CreateLetterCommandValidator();
         var command = new CreateLetterCommand(Guid.NewGuid(), Guid.NewGuid(), "Synthetic", "مؤسسة", "A-001", new DateOnly(2031, 4, 3), null);
         validator.Validate(command).IsValid.ShouldBeTrue();
+        validator.Validate(command with { Due = default }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Classification = "Unknown" }).IsValid.ShouldBeFalse();
         validator.Validate(command with { Outgoing = true, ResponseRequired = true }).IsValid.ShouldBeFalse();
         validator.Validate(command with { VersionId = Guid.Empty }).IsValid.ShouldBeFalse();

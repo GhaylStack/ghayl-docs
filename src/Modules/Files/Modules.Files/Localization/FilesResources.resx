@@ -130,4 +130,7 @@
   <data name="Visibility.Private" xml:space="preserve">
     <value>Private</value>
   </data>
+  <data name="Files.InvalidLetterPdf" xml:space="preserve">
+    <value>Choose a private PDF between 16 bytes and 20 MiB.</value>
+  </data>
 </root>

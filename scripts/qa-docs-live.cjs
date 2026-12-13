@@ -47,15 +47,15 @@ async function check(page) {
     const subject = "QA " + crypto.randomUUID().slice(0, 10);
     const fields = { party: "QA", subject, due: "2031-06-30", reference: "00017" };
     for (const [name, value] of Object.entries(fields)) await page.fill("[name=" + name + "]", value);
+    await page.check("input[name=responseRequired]");
     await page.selectOption("select[name=versionId]", versionId);
     const saved = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/workflows/docs"));
     await page.locator("form:has(input[name=subject]) button").last().click();
     const response = await saved;
     assert.equal(response.status(), 200);
     const id = await response.json();
-    const digests = [];
-    for (let revision = 1; revision <= 2; revision++) {
-      const bytes = Buffer.from("%PDF-1.7\n" + revision + " 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
+    async function attach(id, revision, marker) {
+      const bytes = Buffer.from("%PDF-1.7\n" + marker + " 0 obj << /Type /Catalog >> endobj\n%%EOF\n");
       const signed = await api("files/upload-url", {
         ownerType: "WorkflowRequest", ownerId: id, fileName: "letter.pdf",
         contentType: "application/pdf", sizeBytes: bytes.length, visibility: 1, category: "Document",
@@ -68,11 +68,30 @@ async function check(page) {
       await api("files/" + fileId + "/finalize", {});
       await api("files/" + fileId + "/url", null, 404);
       await workflow("requests/attachments", { id, fileId, expectedRevision: revision });
-      digests.push(hash(bytes));
+      return hash(bytes);
     }
+    async function approve(id, expectedRevision) {
+      await workflow("requests/act", { id, expectedRevision, action: "Submit", comment: "Ready" });
+      await workflow("requests/act", { id, expectedRevision: expectedRevision + 2, action: "Approve", comment: "Reviewed" });
+    }
+    const digests = [await attach(id, 1, 1), await attach(id, 2, 2)];
+    await approve(id, 3);
+    const [incoming] = await workflow("docs?requestId=" + id);
+    assert.match(incoming.number, /^IN-[0-9]{3,}-[0-9]{4}-000001$/);
+    assert.equal(incoming.responseRequired, true);
+    assert.equal(incoming.reference, "00017");
+    const reply = await workflow("docs", { versionId, submissionKey: crypto.randomUUID(), subject: "Reply " + subject,
+      party: "QA", reference: "00018", due: "2031-07-01", replyTo: incoming.id, outgoing: true });
+    const replyDigest = await attach(reply, 1, 3);
+    await approve(reply, 2);
+    await workflow("docs/track", { id, expectedRevision: 6, action: "Close", reason: "Answered" });
     const history = (await workflow("requests/" + id)).history;
-    assert.deepEqual(history.map(event => event.action), ["Create", "AttachVersion", "AttachVersion"]);
-    fs.writeFileSync(manifest, JSON.stringify({ id, subject, digests, history }), { flag: "wx", mode: 0o600 });
+    const replyHistory = (await workflow("requests/" + reply)).history;
+    assert.deepEqual(history.map(event => event.action),
+      ["Create", "AttachVersion", "AttachVersion", "Submit", "Queue", "Approve", "Close"]);
+    assert.deepEqual(replyHistory.map(event => event.action), ["Create", "AttachVersion", "Submit", "Queue", "Approve"]);
+    fs.writeFileSync(manifest, JSON.stringify({ id, subject, digests, history, reply, replyDigest, replyHistory,
+      number: incoming.number }), { flag: "wx", mode: 0o600 });
   }
 
   if (mode === "create") await create();
@@ -88,15 +107,29 @@ async function check(page) {
   const [record] = await workflow("docs?requestId=" + run.id);
   assert.equal(record.versions.length, 2);
   assert.deepEqual((await workflow("requests/" + run.id)).history, run.history);
-  for (const [i, version] of record.versions.entries()) {
-    const { url } = await api("files/" + version.fileId + "/url");
-    const file = await page.request.get(url);
+  const [outgoing] = await workflow("docs?requestId=" + run.reply);
+  assert.deepEqual((await workflow("requests/" + run.reply)).history, run.replyHistory);
+  assert.equal(record.closed, true);
+  assert.equal(record.number, run.number);
+  assert.equal(record.due, "2031-06-30");
+  assert.equal(outgoing.replyTo, record.id);
+  assert.equal(outgoing.parentDue, record.due);
+  assert.equal(outgoing.parentNumber, record.number);
+  assert.equal(outgoing.number, record.number.replace(/^IN-/, "OUT-"));
+  assert.equal(outgoing.versions.length, 1);
+  const expected = [...run.digests, run.replyDigest];
+  for (const [i, version] of [...record.versions, ...outgoing.versions].entries()) {
+    const path = "files/" + version.fileId;
+    await api(path + "/url", null, 404);
+    const url = apiRoot + path + "/letter";
+    const file = await page.request.get(url, { headers: { authorization: "Bearer " + token, tenant: "acme" } });
     assert.equal(file.status(), 200);
-    assert.equal(hash(await file.body()), run.digests[i]);
-    assert.equal(version.digest, run.digests[i]);
-    assert([401, 403, 404].includes((await page.request.get(url.split("?")[0])).status()));
+    assert.match(file.headers()["cache-control"], /no-store/);
+    assert.equal(hash(await file.body()), expected[i]);
+    assert.equal(version.digest, expected[i]);
+    assert([401, 403, 404].includes((await page.request.get(url)).status()));
   }
-  console.log(mode, "passed: RTL search, history, two digests, two unsigned denials");
+  console.log(mode, "passed closed thread, RTL search, two histories, three digests and direct access denials");
 }
 
 async function main() {

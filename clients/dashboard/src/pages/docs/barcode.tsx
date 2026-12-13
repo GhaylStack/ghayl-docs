@@ -10,7 +10,7 @@ const masks: Record<string, number> = {
 
 export function Barcode({ value }: { value: string }) {
   const { t } = useTranslation("workflows");
-  if (!/^(IN|OUT)-[0-9]{4}-[0-9]{6,}$/.test(value)) return null;
+  if (!/^(IN|OUT)-(?:[0-9]{3,}-)?[0-9]{4}-[0-9]{6,}$/.test(value)) return null;
   const bars = [];
   let x = 12;
   for (const symbol of "*" + value + "*") {

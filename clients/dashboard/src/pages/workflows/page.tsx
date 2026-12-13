@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { workflowIcons } from "@/components/workflow-icons";
 import { useAuth } from "@/auth/use-auth";
+import { apiFetch } from "@/lib/api-client";
 import { getFileDownloadUrl, getFileMetadata, Visibility } from "@/api/files";
 import type { Action, Definition, Details, Grant, RequestRow } from "@/api/workflows";
 import { EntityListCard, EntityPageHeader, ErrorBand, Field } from "@/components/list";
@@ -60,10 +61,18 @@ function Requests({ tasks }: { tasks: boolean }) {
       {!rows.data?.length && <p className="py-4">{t(rows.isPending ? "loading" : "empty")}</p>}</EntityListCard></>;
 }
 
-function Attachment({ id }: { id: string }) {
+function Attachment({ id, sealed }: { id: string; sealed: boolean }) {
   const file = useQuery({ queryKey: ["workflow-file", id], queryFn: () => getFileMetadata(id) });
-  const download = useMutation({ mutationFn: (fileId: string) => getFileDownloadUrl(fileId),
-    onSuccess: result => window.location.assign(result.url) });
+  const download = useMutation({ mutationFn: async (fileId: string) => {
+    if (!sealed) return window.location.assign((await getFileDownloadUrl(fileId)).url);
+    const bytes = await apiFetch<Blob>("/api/v1/files/" + encodeURIComponent(fileId) + "/letter",
+      { responseType: "blob", cache: "no-store" });
+    const link = document.createElement("a");
+    link.download = "letter.pdf";
+    link.href = URL.createObjectURL(bytes);
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } });
   return <><Button variant="link" disabled={download.isPending} onClick={() => download.mutate(id)}>{file.data?.originalFileName ?? id}</Button>
     {download.error && <ErrorBand message={describe(download.error)} />}</>;
 }
@@ -94,9 +103,11 @@ function RequestDetails({ id }: { id: string }) {
       {h.grantorId && <> · {t("grantor")} · <bdi>{h.grantorId}</bdi></>} · <time dateTime={h.at}>{formatDateTimeMono(h.at)}</time></p>{h.comment && <p>{h.comment}</p>}
     </div>)}</EntityListCard>
     <EntityListCard className="space-y-2 p-4"><h2 className="font-medium">{t("attachments")}</h2>
-      {attachments.map(file => <Attachment key={file} id={file} />)}
+      {attachments.map(file => <Attachment key={file} id={file} sealed={r.sourceType === "GhaylDocs"} />)}
       {editable && user?.permissions.includes("Permissions.Files.Upload") && <FileDropzone
-        options={{ ownerType: "WorkflowRequest", ownerId: id, visibility: Visibility.Private, category: "Document" }}
+        accept={r.sourceType === "GhaylDocs" ? ".pdf" : undefined}
+        options={{ ownerType: "WorkflowRequest", ownerId: id, visibility: Visibility.Private, category: "Document",
+          ...(r.sourceType === "GhaylDocs" ? { allowedExtensions: [".pdf"], maxBytes: 20971520 } : {}) }}
         onUploaded={file => write.mutate({ path: "requests/attachments", body: { id, fileId: file.id, expectedRevision: r.revision } })} />}
     </EntityListCard></>;
 }

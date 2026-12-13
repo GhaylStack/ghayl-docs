@@ -8,7 +8,9 @@ internal static class LetterConfiguration
     internal static void Configure(ModelBuilder modelBuilder)
     {
         var records = modelBuilder.Entity<Letter>();
-        records.HasIndex(x => new { x.TenantId, x.Outgoing, x.RegisterYear, x.Sequence }).IsUnique();
+        records.HasIndex(x => new { x.TenantId, x.RegisterRootId, x.Outgoing, x.RegisterYear, x.Sequence })
+            .HasDatabaseName("IX_Letters_RegisterSequence").IsUnique().AreNullsDistinct(false);
+        records.HasIndex(x => new { x.TenantId, x.RegisterCode });
         records.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
         records.HasIndex(x => new { x.TenantId, x.ReferredTo, x.Due });
         records.Property(x => x.Classification).HasMaxLength(32);

@@ -78,6 +78,12 @@ public sealed class RequestUploadUrlCommandHandler(
                 .Localized<FilesResources>("Files.NotAllowedToAttach");
         }
 
+        if (policy is ISealedFilePolicy sealedPolicy &&
+            (cmd.OwnerType != policy.OwnerType ||
+             !await sealedPolicy.AcceptUploadAsync(cmd.OwnerId, extension, cmd.SizeBytes, cancellationToken).ConfigureAwait(false)))
+            throw new CustomException("Invalid private PDF.", (IEnumerable<string>?)null, HttpStatusCode.BadRequest)
+                .Localized<FilesResources>("Files.InvalidLetterPdf");
+
         // Quota pre-check (no debit yet — debit happens on finalize with actual bytes).
         var quotaCheck = await quotas.CheckAsync(tenantId, QuotaResource.StorageBytes, cmd.SizeBytes, cancellationToken).ConfigureAwait(false);
         if (!quotaCheck.Allowed)

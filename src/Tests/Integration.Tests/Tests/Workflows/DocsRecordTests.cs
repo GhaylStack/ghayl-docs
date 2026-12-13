@@ -71,7 +71,7 @@ public sealed partial class WorkflowTests
     {
         using var admin = await _auth.CreateRootAdminClientAsync();
         var unit = await NewUnitAsync(admin);
-        var (reviewerId, email) = await _scenario.CreateUserAsync(admin, P.Approve);
+        var (reviewerId, email) = await _scenario.CreateUserAsync(admin, P.Approve, "Permissions.Files.View");
         await ScopeAsync(admin, unit, reviewerId, P.Approve);
         using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
         var path = await PathAsync(admin, unit, reviewerId, preventSelf: true);
@@ -80,17 +80,23 @@ public sealed partial class WorkflowTests
         var url = $"{Base}/docs?requestId={id}";
         (await reviewer.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n"u8.ToArray();
-        using var raw = new HttpClient();
         var signed = await UploadLetterAsync(admin, id, bytes);
         await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId, expectedRevision = 1 });
         (await ActAsync(admin, id, 2, "Submit")).EnsureSuccessStatusCode();
         var record = (await reviewer.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
         record.Request.Status.ShouldBe("Pending");
         record.Versions.Single().Digest.ShouldBe(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)));
-        var download = await admin.GetFromJsonAsync<PresignedDownloadResponse>($"/api/v1/files/{signed.FileAssetId}/url");
-        (await raw.GetByteArrayAsync(download!.Url)).ShouldBe(bytes);
+        (await admin.GetAsync($"/api/v1/files/{signed.FileAssetId}/url")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var download = await reviewer.GetAsync($"/api/v1/files/{signed.FileAssetId}/letter");
+        download.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await download.Content.ReadAsByteArrayAsync()).ShouldBe(bytes);
         (await ActAsync(reviewer, id, 4, "Approve")).EnsureSuccessStatusCode();
         (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Approved");
+        var other = await PathAsync(admin, await NewUnitAsync(admin), await ActorAsync(admin));
+        (await admin.PostAsJsonAsync($"{Base}/docs", command with
+        {
+            SubmissionKey = Guid.NewGuid(), ReplyTo = record.Id, VersionId = other
+        })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var reply = await PostAsync(admin, "docs", command with { SubmissionKey = Guid.NewGuid(), ReplyTo = record.Id });
         var outgoing = (await admin.GetFromJsonAsync<List<LetterDto>>($"{Base}/docs?requestId={reply}"))!.Single();
         outgoing.ReplyTo.ShouldBe(record.Id);
@@ -154,6 +160,7 @@ public sealed partial class WorkflowTests
         (await outsider.GetFromJsonAsync<List<LetterDto>>(search))!.ShouldBeEmpty();
         (await outsider.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await outsider.GetAsync($"/api/v1/files/{original.FileAssetId}/url")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await outsider.GetAsync($"/api/v1/files/{original.FileAssetId}/letter")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await admin.DeleteAsync($"/api/v1/files/{original.FileAssetId}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await ActAsync(admin, id, 4, "Submit")).EnsureSuccessStatusCode();
         (await ActAsync(admin, id, 6, "Approve")).EnsureSuccessStatusCode();
@@ -161,15 +168,15 @@ public sealed partial class WorkflowTests
         (await admin.PostAsJsonAsync($"{Base}/docs/track", close)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
         var (recipient, staffEmail) = await _scenario.CreateUserAsync(admin, P.Request, "Permissions.Files.View", "Permissions.Files.Upload");
-        await ScopeAsync(admin, unit, recipient, P.Request);
+        var grant = await OrganizationScenario.PostIdAsync(admin, $"units/{unit}/grants", new { id = unit,
+            userId = recipient, permission = P.Request, includeDescendants = false, validFromUtc = DateTimeOffset.UtcNow.AddHours(-1) });
         using var staff = await _auth.CreateAuthenticatedClientAsync(staffEmail, TestConstants.DefaultPassword);
         await PostAsync(admin, "docs/track", new TrackLetterCommand(id, 7, "Refer", recipient));
         await PostAsync(staff, "docs/track", new TrackLetterCommand(id, 8, "Acknowledge"));
-        using var raw = new HttpClient();
         foreach (var version in versions)
         {
-            var link = await staff.GetFromJsonAsync<PresignedDownloadResponse>($"/api/v1/files/{version.FileId}/url");
-            var bytes = await raw.GetByteArrayAsync(link!.Url);
+            (await staff.GetAsync($"/api/v1/files/{version.FileId}/url")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+            var bytes = await staff.GetByteArrayAsync($"/api/v1/files/{version.FileId}/letter");
             Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ShouldBe(version.Digest);
         }
         var parent = (await staff.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
@@ -185,6 +192,9 @@ public sealed partial class WorkflowTests
         (await ActAsync(admin, reply, 4, "Approve")).EnsureSuccessStatusCode();
         await PostAsync(admin, "docs/track", resolved);
         (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Closed.ShouldBeTrue();
+        (await admin.PostAsync($"/api/v1/organizations/units/{unit}/grants/{grant}/revoke", null)).EnsureSuccessStatusCode();
+        foreach (var version in versions)
+            (await staff.GetAsync($"/api/v1/files/{version.FileId}/letter")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var history = (await DetailsAsync(admin, id)).History;
         history.Where(d => d.Action == "AttachVersion").Select(d => d.Comment).ShouldBe(["1", "2"]);
     }

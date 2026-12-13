@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GhaylDocs.Modules.Workflows.Features;
 
-public sealed class WorkflowFilePolicy(WorkflowsDbContext db, WorkflowAccess access) : IFileAccessPolicy
+public sealed class WorkflowFilePolicy(WorkflowsDbContext db, WorkflowAccess access) : ISealedFilePolicy
 {
     public string OwnerType => "WorkflowRequest";
     public bool RequiresPrivateFiles => true;
@@ -29,11 +29,27 @@ public sealed class WorkflowFilePolicy(WorkflowsDbContext db, WorkflowAccess acc
         ArgumentNullException.ThrowIfNull(context);
         if (context.Visibility != 1 || !await CanReadAsync(context, currentUserId, cancellationToken).ConfigureAwait(false))
             return false;
-        // Metadata must be readable while attaching. Only a sealed letter version may mint a URL.
+        // Signed URLs survive a revoked grant. Sealed documents use an authenticated download instead.
         return await db.Requests.AnyAsync(r => r.TenantId == access.Tenant && r.Id == context.OwnerId &&
-            (r.SourceType != "GhaylDocs" || db.Attachments.Any(a => a.TenantId == r.TenantId &&
-                a.RequestId == r.Id && a.FileId == context.FileAssetId && a.LetterVersion != null && a.Digest != null)),
-            cancellationToken).ConfigureAwait(false);
+            r.SourceType != "GhaylDocs", cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<bool> AcceptUploadAsync(Guid? ownerId, string extension, long bytes, CancellationToken cancellationToken)
+    {
+        if (bytes is >= 16 and <= 20971520 && string.Equals(extension, ".pdf", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return await db.Requests.AnyAsync(r => r.TenantId == access.Tenant && r.Id == ownerId &&
+            r.SourceType != "GhaylDocs", cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<string?> AuthorizedDigestAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.Visibility != 1 || !await CanReadAsync(context, currentUserId, cancellationToken).ConfigureAwait(false))
+            return null;
+        return await db.Attachments.AsNoTracking().Where(a => a.TenantId == access.Tenant &&
+            a.RequestId == context.OwnerId && a.FileId == context.FileAssetId && a.LetterVersion != null)
+            .Select(a => a.Digest).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> CanDeleteAsync(FileAccessContext context, string currentUserId, CancellationToken cancellationToken)

@@ -13,6 +13,9 @@ public sealed class Letter : AggregateRoot<Guid>, IAuditableEntity
     public string Party { get; internal set; } = default!;
     public string Reference { get; internal set; } = default!;
     public string Number { get; internal set; } = default!;
+    // Legacy tenant-wide entries have no historical root. Never infer it from today's tree.
+    public Guid? RegisterRootId { get; internal set; }
+    public int? RegisterCode { get; internal set; }
     public int RegisterYear { get; internal set; }
     public int Sequence { get; internal set; }
     public bool Outgoing { get; internal set; }

@@ -118,6 +118,24 @@ public sealed class OrganizationAccess(
             db.Units.Any(u => u.Id == unitId && u.IsActive), cancellationToken);
     }
 
+    public async Task<Guid?> FindActiveRootAsync(Guid unitId, string permission, CancellationToken cancellationToken = default)
+    {
+        var tenant = RequireTenant();
+        if (!await HasScopeAsync(Actor, unitId, permission, cancellationToken).ConfigureAwait(false)) return null;
+        // UNION terminates even if an imported hierarchy contains a cycle. No root means no registration.
+        return await db.Database.SqlQuery<Guid?>($"""
+            WITH RECURSIVE ancestors AS (
+                SELECT "Id", "ParentId" FROM organizations."Units"
+                WHERE "TenantId" = {tenant} AND "Id" = {unitId} AND "IsActive"
+                UNION
+                SELECT u."Id", u."ParentId" FROM organizations."Units" u
+                JOIN ancestors a ON a."ParentId" = u."Id"
+                WHERE u."TenantId" = {tenant} AND u."IsActive"
+            )
+            SELECT "Id" AS "Value" FROM ancestors WHERE "ParentId" IS NULL
+            """).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public Task<bool> IsActiveUnitAsync(Guid unitId, CancellationToken cancellationToken = default)
     {
         _ = RequireTenant();

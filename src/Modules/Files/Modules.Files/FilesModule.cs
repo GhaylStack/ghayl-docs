@@ -58,7 +58,12 @@ public sealed class FilesModule : IModule
         builder.Services.AddTransient<MigrateLegacyPublicFileKeysJob>();
         // DeleteSupersededObjectHandler: durable removal of objects left behind by a storage move.
         builder.Services.AddIntegrationEventHandlers(typeof(FilesModule).Assembly);
-        builder.Services.AddSingleton<IFileScanner, NoOpFileScanner>();
+        if (string.Equals(builder.Configuration["Files:Scanner"], "WindowsDefender", StringComparison.OrdinalIgnoreCase))
+            builder.Services.AddScoped<IFileScanner, WindowsDefenderScanner>();
+        else if (string.IsNullOrWhiteSpace(builder.Configuration["Files:Scanner"]))
+            builder.Services.AddSingleton<IFileScanner, NoOpFileScanner>();
+        else
+            throw new InvalidOperationException("Unsupported Files:Scanner setting.");
         builder.Services.AddValidatorsFromAssembly(typeof(FilesModule).Assembly);
 
         // Default uploader-only policies for the built-in OwnerTypes. Owning modules register their
@@ -95,6 +100,7 @@ public sealed class FilesModule : IModule
         group.MapRestoreFileEndpoint();              // POST  /{id}/restore  (literal verb path)
 
         group.MapFinalizeUploadEndpoint();           // POST  /{id}/finalize
+        group.MapGetSealedLetterEndpoint();
         group.MapGetFileDownloadUrlEndpoint();       // GET   /{id}/url
         group.MapChangeFileVisibilityEndpoint();     // PATCH /{id}/visibility
         group.MapGetFileMetadataEndpoint();          // GET   /{id}

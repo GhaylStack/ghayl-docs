@@ -40,7 +40,10 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
                 if (query.Search.Length > 240) throw WorkflowWriter.Conflict();
                 var term = RegisterText.Normalize(query.Search);
                 Guid? parent = Guid.TryParse(term, out var parsed) ? parsed : null;
-                rows = rows.Where(x => x.Record.SearchText.Contains(term) ||
+                // A scanned label must never return a different record that mentions this number.
+                rows = RegisterText.NumberPattern().IsMatch(term)
+                    ? rows.Where(x => x.Record.Number == term)
+                    : rows.Where(x => x.Record.SearchText.Contains(term) ||
                     (parent.HasValue && x.Record.ReplyTo == parent && db.Letters.Any(l => l.TenantId == tenant &&
                         l.Id == parent && (l.RequesterId == actor || l.ReferredTo == actor))) ||
                     db.Attachments.Any(a => a.TenantId == tenant && a.RequestId == x.Request.Id &&

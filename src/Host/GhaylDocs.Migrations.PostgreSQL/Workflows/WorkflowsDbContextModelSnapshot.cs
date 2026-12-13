@@ -16,7 +16,7 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213112548_ProductDocsRecords";
+    public override string LastMigrationId => "20261213133441_OrganizationRegisters";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -80,6 +80,12 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("ReferredTo")
                     .HasColumnType("uuid");
 
+                b.Property<int?>("RegisterCode")
+                    .HasColumnType("integer");
+
+                b.Property<Guid?>("RegisterRootId")
+                    .HasColumnType("uuid");
+
                 b.Property<int>("RegisterYear")
                     .HasColumnType("integer");
 
@@ -114,6 +120,8 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "Number")
                     .IsUnique();
 
+                b.HasIndex("TenantId", "RegisterCode");
+
                 b.HasIndex("TenantId", "ReplyTo");
 
                 b.HasIndex("TenantId", "RequestId")
@@ -124,8 +132,11 @@ partial class WorkflowsDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("TenantId", "RequesterId", "SubmissionKey")
                     .IsUnique();
 
-                b.HasIndex("TenantId", "Outgoing", "RegisterYear", "Sequence")
-                    .IsUnique();
+                var index = b.HasIndex("TenantId", "RegisterRootId", "Outgoing", "RegisterYear", "Sequence")
+                    .IsUnique()
+                    .HasDatabaseName("IX_Letters_RegisterSequence");
+
+                NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
 
                 b.ToTable("Letters", "workflows");
 
