@@ -89,10 +89,22 @@ function RequestDetails({ id }: { id: string }) {
   const editable = canEdit && (r.status === "Draft" || r.status === "Returned");
   const actions: Action[] = [...(editable ? ["Submit" as const] : []), ...(canDecide ? ["Approve","Return","Reject"] as const : []),
     ...(editable || (canEdit && r.status === "Pending") ? ["Cancel" as const] : [])];
+  // A letter requires a sealed file before Submit. Keep the keyboard path in that order.
+  const filesPanel = (
+    <EntityListCard className="space-y-2 p-4"><h2 className="font-medium">{t("attachments")}</h2>
+      {attachments.map(file => <Attachment key={file} id={file} sealed={r.sourceType === "GhaylDocs"} />)}
+      {editable && user?.permissions.includes("Permissions.Files.Upload") && <FileDropzone
+        accept={r.sourceType === "GhaylDocs" ? ".pdf" : undefined}
+        options={{ ownerType: "WorkflowRequest", ownerId: id, visibility: Visibility.Private, category: "Document",
+          ...(r.sourceType === "GhaylDocs" ? { allowedExtensions: [".pdf"], maxBytes: 20971520 } : {}) }}
+        onUploaded={file => write.mutate({ path: "requests/attachments", body: { id, fileId: file.id, expectedRevision: r.revision } })} />}
+    </EntityListCard>
+  );
   return <><EntityListCard className="space-y-2 p-4"><h2 className="text-lg font-semibold">{r.subject}</h2>
     <p>{t(r.status)} · {d.name} · {t("version")} {d.version}</p>
     <ol className="list-decimal ps-5">{d.steps.map((s,i) => <li key={i} aria-current={i === r.step && r.status === "Pending" ? "step" : undefined}>{s.name}</li>)}</ol>
     {r.sourceType === "GhaylDocs" ? <DocsDetails id={id} /> : r.sourceType && <p>{t("source")} · <bdi>{r.sourceType} / {r.sourceId}</bdi></p>}
+    {r.sourceType === "GhaylDocs" && filesPanel}
     {actions.length > 0 && <><Field id="workflow-comment" label={t("comment")}><Input id="workflow-comment" value={comment} maxLength={2000} onChange={e => setComment(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">{actions.map(action => <Button variant={action === "Approve" || action === "Submit" ? "default" : "outline"}
         key={action} disabled={write.isPending || (action === "Submit" && r.sourceType === "GhaylDocs" && !attachments.length)} onClick={() => write.mutate({ path: "requests/act",
@@ -102,14 +114,7 @@ function RequestDetails({ id }: { id: string }) {
       <p>{t(h.action)} · {t(h.status)} · {t("step")} {h.step+1}</p><p className="text-sm text-muted-foreground">{t("actor")} · <bdi>{h.actorId}</bdi>
       {h.grantorId && <> · {t("grantor")} · <bdi>{h.grantorId}</bdi></>} · <time dateTime={h.at}>{formatDateTimeMono(h.at)}</time></p>{h.comment && <p>{h.comment}</p>}
     </div>)}</EntityListCard>
-    <EntityListCard className="space-y-2 p-4"><h2 className="font-medium">{t("attachments")}</h2>
-      {attachments.map(file => <Attachment key={file} id={file} sealed={r.sourceType === "GhaylDocs"} />)}
-      {editable && user?.permissions.includes("Permissions.Files.Upload") && <FileDropzone
-        accept={r.sourceType === "GhaylDocs" ? ".pdf" : undefined}
-        options={{ ownerType: "WorkflowRequest", ownerId: id, visibility: Visibility.Private, category: "Document",
-          ...(r.sourceType === "GhaylDocs" ? { allowedExtensions: [".pdf"], maxBytes: 20971520 } : {}) }}
-        onUploaded={file => write.mutate({ path: "requests/attachments", body: { id, fileId: file.id, expectedRevision: r.revision } })} />}
-    </EntityListCard></>;
+    {r.sourceType !== "GhaylDocs" && filesPanel}</>;
 }
 
 function Delegations() {

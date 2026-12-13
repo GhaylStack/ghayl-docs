@@ -10,9 +10,9 @@ let stage = "setup";
 async function tabTo(page, target) {
   await target.waitFor();
   const marks = new Set();
-  // From the attachment picker, Submit is earlier in document order.
+  // The letter upload must lead to Submit with forward Tab, including after a refetch.
   for (let i = 0; i < 160; i++) {
-    const reverse = stage === "submit" ? i < 80 : i >= 80;
+    const reverse = stage !== "submit" && i >= 80;
     await page.keyboard.press(reverse ? "Shift+Tab" : "Tab");
     marks.add(await page.evaluate(() => Array.from(document.querySelectorAll("*")).indexOf(document.activeElement)));
     if (await target.evaluate(el => el === document.activeElement)) {
