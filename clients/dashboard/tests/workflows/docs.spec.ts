@@ -38,3 +38,76 @@ for (const [language, title] of [["ar-OM", "سجل المراسلات"], ["en-US
   });
 }
 }
+
+test.describe("Printed register and saved search", () => {
+  test.use({ deviceScaleFactor: 4 });
+
+  for (const number of ["IN-2026-000017", "OUT-003-2032-000017"]) {
+    test("Prints the exact authorized label " + number, async ({ page }, testInfo) => {
+      await seedAuthedSession(page, TEST_USER);
+      await installShellMocks(page);
+      await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+      const request = { id, status: "Approved", sourceType: "GhaylDocs", subject: "Synthetic", unitId: id };
+      await mockJsonResponse(page, "**/api/v1/workflows/requests/" + id, {
+        request, definition: path, history: [], attachments: [], canEdit: false, canDecide: false,
+      });
+      await mockJsonResponse(page, "**/api/v1/workflows/docs*", [{
+        id, number, request, classification: "Legal", reference: "00017", party: "جهة", due: "2032-01-01",
+        versions: [], outgoing: number.startsWith("OUT"),
+      }]);
+      await page.goto("/workflows/requests/" + id + "?culture=ar-OM");
+      await expect(page.locator("#docs-label bdi")).toHaveText(number);
+      await page.emulateMedia({ media: "print" });
+      await expect(page.locator("#docs-label")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Synthetic" })).toBeHidden();
+      // Assert the bars as well as the caption. Ignore the leading Code 39 start symbol.
+      const runs = await page.locator("#docs-label svg rect").evaluateAll(rects => {
+        const elements = rects.slice(5, 20);
+        return elements.map((rect, i) => {
+          const width = Number(rect.getAttribute("width"));
+          const gap = Number(rects[i + 6].getAttribute("x")) - Number(rect.getAttribute("x")) - width;
+          return (width === 3 ? "W" : "n") + (gap === 3 ? "W" : "n");
+        }).join("");
+      });
+      const prefix = number.startsWith("IN") ? "nnWnnWWnnn" + "nnnnWnnWWn" :
+        "WnnnWnnWnn" + "WWnnnnnnWn" + "nnnnWnWWnn";
+      expect(runs.startsWith(prefix)).toBe(true);
+      await page.locator("#docs-label svg").screenshot({ path: testInfo.outputPath(number + ".png") });
+    });
+  }
+});
+
+test("Overdue preference survives reload without retaining a revoked result", async ({ page }) => {
+  await seedAuthedSession(page, TEST_USER);
+  await installShellMocks(page);
+  await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+  await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+  await mockJsonResponse(page, "**/api/v1/workflows/units*", [path]);
+  let denied = false;
+  let release!: () => void;
+  const loading = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/v1/workflows/docs*", async route => {
+    await loading;
+    await route.fulfill({ json: denied ? [] : [{
+      id, number: "IN-003-2032-000017", classification: "Legal", reference: "00017", party: "جهة", due: "2025-01-01",
+      request: { id, status: "Draft", subject: "Synthetic", unitId: id },
+    }] });
+  });
+  await page.goto("/docs?culture=en-US");
+  await expect(page.getByText("Loading…", { exact: true }).first()).toBeVisible();
+  release();
+  await expect(page.getByText("IN-003-2032-000017")).toBeVisible();
+  await page.locator("input[name=overdue]").press("Space");
+  await page.locator("input[name=save]").press("Space");
+  const filtered = page.waitForResponse(r => new URL(r.url()).searchParams.has("overdueBefore"));
+  await page.getByRole("search").getByRole("button").press("Enter");
+  await filtered;
+  denied = true;
+  const reapplied = page.waitForResponse(r => new URL(r.url()).searchParams.has("overdueBefore"));
+  await page.reload();
+  await reapplied;
+  await expect(page.locator("input[name=overdue]")).toBeChecked();
+  await expect(page.locator("input[name=save]")).toBeChecked();
+  await expect(page.getByText("No records to show")).toBeVisible();
+  await expect(page.getByText("IN-003-2032-000017")).toHaveCount(0);
+});
