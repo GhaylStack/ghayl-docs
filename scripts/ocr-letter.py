@@ -16,17 +16,51 @@ def read_layout(image, layout, languages='ara+eng'):
     return output.stdout.decode('utf-8').strip()
 
 
+def compact_lines(image):
+    from io import BytesIO
+    from PIL import Image
+    page = Image.open(BytesIO(image)).convert('L')
+    # Locate text bands by horizontal ink density, ignoring isolated side borders and rules.
+    small = page.resize((128, page.height), Image.Resampling.BOX)
+    spans = []
+    for y, value in enumerate(small.resize((1, page.height), Image.Resampling.BOX).getdata()):
+        if 105 < value < 243:
+            if not spans or y > spans[-1][1] + max(7, page.height // 90):
+                spans.append([y, y])
+            spans[-1][1] = y
+    lines = []
+    for top, bottom in spans:
+        if bottom - top < 9:
+            continue
+        band = page.crop((0, max(0, top - 7), page.width, min(page.height, bottom + 8)))
+        box = band.point(lambda p: 255 if p < 60 else 0).getbbox()
+        if box and box[2] - box[0] > 20:
+            lines.append(band.crop((max(0, box[0] - 8), 0, min(page.width, box[2] + 8), band.height)))
+    if not lines:
+        return image
+    merged = Image.new('L', (max(row.width for row in lines) + 40, sum(row.height + 12 for row in lines) + 20), 255)
+    y = 10
+    for row in lines:
+        merged.paste(row, (20, y))
+        y += row.height+12
+    data = BytesIO()
+    merged.save(data, format='PNG')
+    return data.getvalue()
+
+
 def recognize(image):
-    # Sparse layouts can lose an entire line when treated as a single block.
-    # Keep the block pass as a fallback when either script is missing.
-    sparse = read_layout(image, '11')
-    if any('ا' <= c <= 'ي' for c in sparse) and any('A' <= c <= 'Z' for c in sparse.upper()):
-        return sparse
-    block = read_layout(image, '6')
-    combined = sparse + '\n' + block
-    if not any('ا' <= c <= 'ي' for c in combined):
-        combined += '\n' + read_layout(image, '3', 'ara')
-    return '\n'.join(dict.fromkeys(combined.splitlines())).strip()
+    # Detecting both scripts on a page does not mean every line was recognized.
+    # Preserve the mixed-script layouts and supplement them with Arabic-only candidates.
+    lines = []
+    for layout in ('11', '6'):
+        lines.extend(read_layout(image, layout).splitlines())
+    for line in read_layout(image, '3', 'ara').splitlines():
+        if any('ا' <= c <= 'ي' for c in line):
+            lines.append(line)
+    for line in read_layout(compact_lines(image), '6', 'ara').splitlines():
+        if any('ا' <= c <= 'ي' for c in line):
+            lines.append(line)
+    return '\n'.join(dict.fromkeys(lines)).strip()
 
 
 def extract(source, expected):

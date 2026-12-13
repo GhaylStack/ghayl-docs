@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { mockJsonResponse } from "../helpers/api-mocks";
+import { mockJsonResponse, mockProblemDetails } from "../helpers/api-mocks";
 import { seedAuthedSession, TEST_USER } from "../helpers/auth-seed";
 import { installShellMocks } from "../helpers/shell-mocks";
 
@@ -30,6 +30,23 @@ for (const [language, title] of [["ar-OM", "سجل المراسلات"], ["en-US
     await page.locator("input[name=subject]").focus();
     await page.keyboard.press("Tab");
     await expect(page.locator("select[name=versionId]")).toBeFocused();
+    const contrast = await page.locator("select[name=versionId]").evaluate(el => {
+      const styles = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      function luminance(color: string) {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const rgba = ctx.getImageData(0, 0, 1, 1).data;
+        if (rgba[3] !== 255) throw new Error("Expected opaque select colors");
+        const [r, g, b] = Array.from(rgba.slice(0, 3), c => c / 255)
+          .map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      const fg = luminance(styles.color), bg = luminance(styles.backgroundColor);
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
     await page.getByRole("searchbox").last().fill("00017");
     const search = page.waitForRequest(req => req.url().includes("/workflows/docs?search=00017"));
     await page.keyboard.press("Enter");
@@ -110,4 +127,20 @@ test("Overdue preference survives reload without retaining a revoked result", as
   await expect(page.locator("input[name=save]")).toBeChecked();
   await expect(page.getByText("No records to show")).toBeVisible();
   await expect(page.getByText("IN-003-2032-000017")).toHaveCount(0);
+});
+
+test("Register failure offers a keyboard retry", async ({ page }) => {
+  await seedAuthedSession(page, TEST_USER);
+  await installShellMocks(page);
+  await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+  await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+  await mockJsonResponse(page, "**/api/v1/workflows/units*", [path]);
+  await mockProblemDetails(page, "**/api/v1/workflows/docs*", 503, { title: "Unavailable" });
+  await page.goto("/docs?culture=en-US");
+  const retry = page.getByRole("button", { name: "Retry", exact: true });
+  await expect(retry).toBeVisible();
+  await mockJsonResponse(page, "**/api/v1/workflows/docs*", []);
+  await retry.press("Enter");
+  await expect(page.getByText("No records to show")).toBeVisible();
+  await expect(retry).toHaveCount(0);
 });
