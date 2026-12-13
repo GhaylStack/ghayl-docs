@@ -133,7 +133,12 @@ public sealed class JsonMaskingServiceTests
     [InlineData("Password")]
     [InlineData("password")]
     [InlineData("passWord")]
-    public void ApplyMasking_Should_Mask_Password_CaseInsensitive(string fieldName)
+    [InlineData("Digest")]
+    [InlineData("storageKey")]
+    [InlineData("FileName")]
+    [InlineData("originalFileName")]
+    [InlineData("OcrText")]
+    public void ApplyMasking_Should_Mask_SensitiveFields_CaseInsensitive(string fieldName)
     {
         // Arrange
         var payload = new Dictionary<string, object> { [fieldName] = "secret123" };

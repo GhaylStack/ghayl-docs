@@ -13,7 +13,7 @@ public sealed class JsonMaskingService : IAuditMaskingService
     {
         "password", "secret", "token", "otp", "pin",
         "accessToken", "refreshToken", "apiKey", "clientSecret",
-        "authCode", "authorization", "bearer", "connectionString", "ocrText", "searchText", "digest", "storageKey", "originalFileName"
+        "authCode", "authorization", "bearer", "connectionString", "ocrText", "searchText", "digest", "storageKey", "fileName"
     };
 
     private const string MaskValue = "****";
