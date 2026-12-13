@@ -10,6 +10,12 @@
 | 0d3ac3a | Command validation, masking and mixed-script OCR |
 | c52a289 | Transaction fix for protected copies, recovery instructions and navigation |
 | c7bf462 | Parent authorization, acknowledgment retry and UTC boundary |
+| 8755bc1, 46b965d | Approved referral replies, clean sealed downloads and audit masking |
+| 0d558ae | Staging checks under the file lock, interrupted copy cleanup and Windows UTF-8 validation |
+
+Windows source and handbook validation passed at 0d558ae. The new HTTP test removes a synthetic upload before attachment and retries with a fresh file. Run it with the full Docs filter and verify production scanning separately.
+
+نجح التحقق من المصدر والدليل على Windows. يغطي الاختبار الجديد فقدان الملف المؤقت وإعادة المحاولة. يلزم تشغيله والتحقق من ماسح فعلي.
 
 ## Resume
 

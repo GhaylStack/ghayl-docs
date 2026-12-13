@@ -71,3 +71,18 @@ For each client run `npm run build --prefix clients/<client>` and `npm run lint 
 Final application check at c7bf462. The same focused HTTP filter passed 3/3 in 33 s, including parent number and deadline and a retried acknowledgment with one history event. `python3 .github/scripts/check-product.py --results` checked the three product TRX reports. The last commit only updates review records.
 
 نجحت اختبارات HTTP الثلاثة في 33 ثانية بعد تعديل صلاحية قراءة الأصل وإعادة تأكيد الاستلام. تحققت أداة المشروع من تقارير الهندسة وسير العمل والتكامل.
+
+## Windows source review · 0d558ae · 2026-12-13
+
+Python 3.13.16, Windows cp1252, UTF-8 mode off. Both source checks passed without an environment override. The handbook checker is absent on the implementation branch. Piping the read-only script from scope revision 84a66ad verified 22 existing HTML pages and 572 local references, including both search indexes and document directions.
+
+~~~powershell
+python scripts/validate-repository.py
+python .github/scripts/check-product.py
+git show 84a66ad:scripts/check-handbook.py | python -
+git diff --check
+~~~
+
+Run WorkflowTests.Docs_ including the new missing-object case against PostgreSQL and RustFS. Private copy cleanup is best effort. A crash after sealing and before the enclosing workflow commit still requires orphan reconciliation. This entry records source checks only. No application, browser or deployment result is inferred.
+
+نجح التحقق من المصدر وصفحات الدليل والروابط المحلية بإعدادات Windows الافتراضية. تبقى اختبارات التطبيق مستقلة عن هذا الفحص.

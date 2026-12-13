@@ -3,6 +3,8 @@
 Private candidate. The coordinator owns all merge, publication and deployment decisions. Evidence and reproduction commands live in [the test log](docs/TEST-EVIDENCE.md).
 
 - [x] Pinned source detached with licenses, notices, Tajawal OFL and dependency inventory retained.
+- [x] Validate source and both rendered handbooks in Windows code page 1252 at 0d558ae.
+- [ ] Run the missing-object HTTP regression and verify the draft has no recorded version until a replacement succeeds. Test a lost copy response and failed cleanup separately.
 - [x] ProductDocsRecords generated, reviewed and tested twice with DbMigrator on disposable PostgreSQL 18.7.
 - [x] Local Release build, architecture and unit tests through c7bf462, including UTC rollover.
 - [x] Arabic and English handbook rebuilt and compared from a clean archive.
