@@ -127,3 +127,15 @@ sha256sum ../afterids
 احتسب الإغلاق رد المستلم الحالي بعد تأكيد الإحالة واعتماد الرد والتحقق من صلاحيات الوحدة. مُنع تنزيل الملف قبل ربطه بإصدار خاص مفحوص، وأصبحت نتائج الفحص غير السليمة تؤدي إلى الحجر. كشف الاختبار الحي بقاء روابط موقّعة ومسارات خاصة في سجل التدقيق. حجب الإصلاح محتوى الطلب والاستجابة ورسائل النقل مع حفظ أحداث النشاط. لم نعدّل السجلات السابقة.
 
 نجحت 14 حالة للملفات و31 للتدقيق و4 للتكامل. شملت التجربة الحية تسجيل الدخول وإنشاء المسودة والبحث العربي، مع رفع الملفات عبر HTTP. بعد استعادة قاعدة البيانات ومخزن الملفات في وحدات جديدة على المضيف نفسه، تطابقت معرّفات التدقيق الـ228 وسجلا المسودتين وبصمات الإصدارات الأربعة، ورُفض التنزيل دون توقيع. يبقى اختبار الماسح الحقيقي والاستعادة على مضيف مستقل وإلغاء الصلاحيات بعد الاستعادة. لم نقس أداء الإنتاج أو زمن التعافي.
+
+## Follow-up after concurrent branch updates
+
+While the recovery report was being prepared, 0d558ae and 7a03df2 arrived on the implementation branch. Reapplied only the report over those commits. At **1a8e510e1b204b318db2746e3556058dd6d42a30**, rebuilt the two affected projects against the already built dependencies. Both succeeded with zero warnings and errors. The expanded selection passed **5/5** in 32 s against PostgreSQL and RustFS. This supersedes the 4-case HTTP count. Removing a staged object produced a conflict, left revision 1 with no versions, prevented submission and allowed a fresh replacement. The earlier live browser and cold recovery evidence predates the additional staging check. No additional browser or recovery pass is claimed for this SHA.
+
+```sh
+dotnet build src/Modules/Files/Modules.Files/Modules.Files.csproj -c Release --no-dependencies --no-restore -warnaserror
+dotnet build src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --no-dependencies --no-restore -warnaserror
+dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --no-build --filter 'FullyQualifiedName~WorkflowTests.Docs_'
+```
+
+بعد تحديث المنسق نجحت حالات التكامل الخمس في 32 ثانية، ومنها فقدان الملف المرحلي وإعادة الرفع دون إنشاء إصدار معلّق. تحل هذه النتيجة محل العدد السابق. تجربة المتصفح والاستعادة تخص النسخة التي سبقت تحديث المنسق.
