@@ -46,3 +46,7 @@ The keyboard authoring run passed all 12 layouts without a split run using the r
 ## Primary button accessibility · f39d60c
 
 Rebuilt both clients after the contrast correction. Forward Tab now reaches Submit in all 12 connected layouts. Linux Compose passed on 69286b3. The focused 40-state Chromium check passed. [Evidence](docs/TEST-EVIDENCE.md)
+
+## PDF indexing · a1686b9
+
+The local extraction command checks for missing page images and empty per-page results before producing a version-bound file. Six regression tests and a separate two-page smoke check passed. [Evidence](docs/TEST-EVIDENCE.md#pdf-completeness)

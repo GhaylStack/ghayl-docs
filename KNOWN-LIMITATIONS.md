@@ -8,9 +8,9 @@ Registration does not confirm delivery. Header and trailer checks cannot establi
 
 ## Keyboard and printed labels
 
-Submit appears before file selection in keyboard order. Use Shift+Tab from the file picker to return to it. A live test missed it once using forward Tab. Reprint earlier Code 39 labels from the unchanged registration numbers. Only software decoding has been verified.
+The attachment picker now precedes the decision buttons. Use Tab to continue to Submit after the upload finishes. All twelve layouts passed [forward traversal](docs/TEST-EVIDENCE.md#forward-attachment-traversal). Reprint earlier Code 39 labels from the unchanged registration numbers. Only software decoding has been verified.
 
-يأتي زر الإرسال قبل اختيار الملف في ترتيب التنقل. ارجع إليه باستخدام Shift+Tab بعد اختيار الملف. أعد طباعة الملصقات القديمة من أرقام القيد المحفوظة. اقتصر اختبار القراءة على البرمجيات.
+يأتي اختيار الملف الآن قبل أزرار القرار. بعد انتهاء الرفع انتقل إلى الإرسال بمفتاح Tab. نجح اختبار التنقل للأمام في الحالات الاثنتي عشرة. أعد طباعة الملصقات القديمة من أرقام القيد المحفوظة. اقتصر اختبار القراءة على البرمجيات.
 
 ## Candidate safeguards
 

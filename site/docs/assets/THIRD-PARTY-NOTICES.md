@@ -50,3 +50,7 @@ The source kit uses Playwright for PDF rendering. The supplied showcase and bran
 ## Optional local OCR tools for Ghayl Docs
 
 The operator installs Pillow (HPND), Tesseract and its Arabic and English trained data (Apache-2.0 in the tested distribution), and Poppler command line utilities separately. This repository contains the workflow scripts. It does not bundle those external packages, trained models or test fonts. The optional printed-label test uses zxing-cpp installed separately. Review the notices supplied with the chosen binaries and models before distribution.
+
+### PDF validation
+
+[PdfPig 0.1.16](https://github.com/UglyToad/PdfPig) is used to parse correspondence page trees after the private object is scanned. The package declares Apache-2.0. Preserve its license and notices in distributed builds.

@@ -40,3 +40,4 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 - [ ] Verify independent-host recovery and the exact reviewed commit in CI.
 
 - [x] Both client builds and lint exited 0 at f39d60c. All 40 primary button color and focus states passed. [Details](docs/TEST-EVIDENCE.md)
+- [x] Local OCR input and page completeness checks at a1686b9. Six tests passed and a separate generated PDF returned all four known phrases.

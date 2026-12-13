@@ -20,6 +20,8 @@ For a synthetic trial, download a verified version while the request is editable
 python3 scripts/ocr-letter.py letter.pdf SHA256_FROM_VERSION private-result.json
 ```
 
+Install both pdfinfo and pdftoppm from Poppler. The tool compares the expected page count with the rendered pages. If a page is missing or recognition returns no text for any page, including a blank page, the tool stops before writing a result. Review the original locally. Do not index a partial extraction.
+
 Each page uses two mixed-script passes and two Arabic passes. The last pass closes gaps between detected text lines in a working image. The original remains unchanged. Candidate lines may repeat or contain errors. Review the JSON locally and select it under Index local OCR for that version. Delete temporary copies according to policy. Input is limited to 10 pages and 32,000 UTF-16 units. The requester supplies the derived text once. Matching the digest links it to a version but cannot prove transcription accuracy. The API returns no OCR excerpts. Keep the JSON as private as the original.
 
 ## HTTP and storage
