@@ -39,7 +39,10 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
             {
                 if (query.Search.Length > 240) throw WorkflowWriter.Conflict();
                 var term = RegisterText.Normalize(query.Search);
+                Guid? parent = Guid.TryParse(term, out var parsed) ? parsed : null;
                 rows = rows.Where(x => x.Record.SearchText.Contains(term) ||
+                    (parent.HasValue && x.Record.ReplyTo == parent && db.Letters.Any(l => l.TenantId == tenant &&
+                        l.Id == parent && (l.RequesterId == actor || l.ReferredTo == actor))) ||
                     db.Attachments.Any(a => a.TenantId == tenant && a.RequestId == x.Request.Id &&
                         a.OcrText != null && a.OcrText.Contains(term)));
             }
@@ -51,6 +54,24 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
         {
             if (query.RequestId.HasValue && !await access.CanReadAsync(row.Request, cancellationToken).ConfigureAwait(false)) continue;
             var record = row.Record;
+            // Reading an outgoing request alone never grants access to its incoming parent.
+            Guid? parentId = null;
+            string? parentNumber = null;
+            DateOnly? parentDue = null;
+            if (record.ReplyTo is Guid incoming)
+            {
+                var source = await (from l in db.Letters.AsNoTracking()
+                    join r in db.Requests.AsNoTracking() on l.RequestId equals r.Id
+                    where l.TenantId == tenant && r.TenantId == tenant && l.Id == incoming &&
+                          r.UnitId == row.Request.UnitId && r.Status == "Approved"
+                    select new { Request = r, l.Number, l.Due }).SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+                if (source != null && await access.CanReadAsync(source.Request, cancellationToken).ConfigureAwait(false))
+                {
+                    parentId = incoming;
+                    parentNumber = source.Number;
+                    parentDue = source.Due;
+                }
+            }
             var versions = new List<LetterVersionDto>();
             if (query.RequestId.HasValue)
                 versions = await db.Attachments.Where(a => a.TenantId == tenant && a.RequestId == record.RequestId &&
@@ -58,8 +79,8 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
                     .Select(a => new LetterVersionDto(a.FileId, a.LetterVersion!.Value, a.Digest!, a.OcrText != null))
                     .ToListAsync(cancellationToken).ConfigureAwait(false);
             result.Add(new LetterDto(row.Record.Id, WorkflowProjection.Request(row.Request),
-                row.Record.Party, row.Record.Reference, row.Record.Due, record.ReplyTo, record.Number, record.Classification,
-                record.Outgoing, record.ResponseRequired, record.ReferredTo, record.Acknowledged, record.Closed, versions));
+                row.Record.Party, row.Record.Reference, row.Record.Due, parentId, record.Number, record.Classification,
+                record.Outgoing, record.ResponseRequired, record.ReferredTo, record.Acknowledged, record.Closed, versions, parentNumber, parentDue));
         }
         if (query.RequestId.HasValue && result.Count == 0) throw WorkflowWriter.Missing();
         return result;

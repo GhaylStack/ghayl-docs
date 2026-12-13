@@ -75,6 +75,8 @@ public sealed partial class WorkflowTests
         var outgoing = (await admin.GetFromJsonAsync<List<LetterDto>>($"{Base}/docs?requestId={reply}"))!.Single();
         outgoing.ReplyTo.ShouldBe(record.Id);
         outgoing.Id.ShouldNotBe(record.Id);
+        outgoing.ParentNumber.ShouldBe(record.Number);
+        outgoing.ParentDue.ShouldBe(record.Due);
         outgoing.Number.ShouldStartWith("OUT-");
         var (recipient, address) = await _scenario.CreateUserAsync(admin, P.Request);
         using var staff = await _auth.CreateAuthenticatedClientAsync(address, TestConstants.DefaultPassword);
@@ -84,7 +86,10 @@ public sealed partial class WorkflowTests
         await PostAsync(admin, "docs/track", refer);
         (await admin.PostAsJsonAsync($"{Base}/docs/track", refer)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await staff.GetAsync(url)).EnsureSuccessStatusCode();
-        await PostAsync(staff, "docs/track", new TrackLetterCommand(id, 6, "Acknowledge"));
+        var acknowledgment = new TrackLetterCommand(id, 6, "Acknowledge");
+        await PostAsync(staff, "docs/track", acknowledgment);
+        await PostAsync(staff, "docs/track", acknowledgment);
+        (await DetailsAsync(admin, id)).History.Count(d => d.Action == "Acknowledge").ShouldBe(1);
         await PostAsync(admin, "docs/track", new TrackLetterCommand(id, 7, "Close", Reason: "Resolved"));
         (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Closed.ShouldBeTrue();
     }

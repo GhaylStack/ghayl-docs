@@ -36,6 +36,11 @@ public sealed class TrackLetterCommandHandler(WorkflowWriter writer) : ICommandH
             var acknowledge = command.Action == "Acknowledge";
             if ((acknowledge ? letter.ReferredTo : request.RequesterId) != access.Actor) throw WorkflowWriter.Missing();
             await access.RequireAsync(request.UnitId, P.Request, ct).ConfigureAwait(false);
+            // A retry of the acknowledgment may arrive after the first response was lost.
+            if (acknowledge && letter.Acknowledged && command.ExpectedRevision == request.Revision - 1 &&
+                await db.Decisions.AnyAsync(d => d.TenantId == tenant && d.RequestId == request.Id &&
+                    d.Revision == request.Revision && d.Action == "Acknowledge" && d.ActorId == access.Actor, ct)
+                    .ConfigureAwait(false)) return request.Id;
             if (letter.Closed || request.Status != "Approved" || request.Revision != command.ExpectedRevision)
                 throw WorkflowWriter.Conflict();
 

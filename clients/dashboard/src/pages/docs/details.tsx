@@ -12,6 +12,7 @@ import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 export type Letter = {
   id: string;
   request: RequestRow;
+  parentNumber: string | null; parentDue: string | null;
   number: string; classification: "General" | "Finance" | "Legal" | "Operations";
   outgoing: boolean; responseRequired: boolean; closed: boolean; acknowledged: boolean; referredTo: string | null;
   versions: { fileId: string; version: number; digest: string; indexed: boolean }[];
@@ -28,7 +29,8 @@ export function DocsSummary({ row }: { row: Letter }) {
     {row.closed ? <strong>{t("docClosed")}</strong> : row.responseRequired && <span>{t("docRequired")}</span>}
     <span>{t(row.outgoing ? "productOutbound" : "productInbound")} · <bdi>{row.party}</bdi> · <bdi>{row.reference}</bdi></span>
     <span className="break-all">{t("source")} # <bdi>{row.id}</bdi></span>
-    {row.replyTo && <span className="break-all">{t("productReply")} · <bdi>{row.replyTo}</bdi></span>}
+    {row.replyTo && <span className="break-all">{t("productReply")} · <bdi>{row.parentNumber}</bdi> · <bdi>{row.replyTo}</bdi>
+      {row.parentDue && <> · {t("productDue")} <time dir="ltr" dateTime={row.parentDue}>{row.parentDue}</time></>}</span>}
     <span>{t("productDue")} <time dir="ltr" dateTime={row.due}>{row.due}</time></span>
     {overdue && <strong className="text-destructive">{t("productOverdue")}</strong>}
   </div>;

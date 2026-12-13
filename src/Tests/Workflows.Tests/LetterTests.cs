@@ -7,6 +7,14 @@ namespace Workflows.Tests;
 
 public sealed class LetterTests
 {
+    [Fact]
+    public void Register_year_changes_at_utc_midnight_independently_of_display_offset()
+    {
+        var midnight = new DateTimeOffset(2032, 1, 1, 4, 0, 0, TimeSpan.FromHours(4));
+        RegisterText.Year(midnight.AddTicks(-1)).ShouldBe(2031);
+        RegisterText.Year(midnight).ShouldBe(2032);
+    }
+
     [Theory]
     [InlineData(" خِطاب رقم ١٢ ", "خطاب رقم 12")]
     [InlineData("ab-۰۰۱", "AB-001")]

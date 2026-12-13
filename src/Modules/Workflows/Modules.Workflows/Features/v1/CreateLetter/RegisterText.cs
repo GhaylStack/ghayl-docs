@@ -4,6 +4,8 @@ namespace GhaylDocs.Modules.Workflows.Features.v1.CreateLetter;
 
 public static class RegisterText
 {
+    public static int Year(DateTimeOffset registeredAt) => registeredAt.UtcDateTime.Year;
+
     public static string Normalize(string value)
     {
         ArgumentNullException.ThrowIfNull(value);

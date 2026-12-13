@@ -54,7 +54,7 @@ public sealed class CreateLetterCommandHandler(WorkflowWriter writer) : ICommand
                 Subject = command.Subject.Trim(), SourceType = "GhaylDocs"
             };
             // WorkflowWriter holds the tenant advisory lock through commit.
-            var year = writer.Now.UtcDateTime.Year;
+            var year = RegisterText.Year(writer.Now);
             var last = await db.Letters.Where(x => x.TenantId == tenant && x.RegisterYear == year && x.Outgoing == outgoing)
                 .MaxAsync(x => (int?)x.Sequence, ct).ConfigureAwait(false);
             var sequence = checked((last ?? 0) + 1);
@@ -65,7 +65,7 @@ public sealed class CreateLetterCommandHandler(WorkflowWriter writer) : ICommand
                 TenantId = tenant, RequestId = request.Id, RequesterId = actor, SubmissionKey = command.SubmissionKey,
                 Number = number, RegisterYear = year, Sequence = sequence, Outgoing = outgoing,
                 Classification = command.Classification, ResponseRequired = command.ResponseRequired,
-                SearchText = RegisterText.Normalize($"{number} {request.Subject} {command.Party} {command.Reference} {command.Classification} {command.ReplyTo}"),
+                SearchText = RegisterText.Normalize($"{number} {request.Subject} {command.Party} {command.Reference} {command.Classification}"),
                 Party = command.Party,
                 Reference = command.Reference,
                 Due = command.Due,
