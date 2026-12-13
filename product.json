@@ -1,0 +1,28 @@
+{
+  "slug": "ghayl-docs",
+  "name": "Ghayl Docs",
+  "project": "GhaylDocs",
+  "arabic_name": "غيل دوكس",
+  "description": {
+    "en": "Documents and correspondence",
+    "ar": "الوثائق والمراسلات"
+  },
+  "route": "/docs",
+  "api_prefix": "/api/v1/workflows/docs",
+  "unit_project": "Workflows.Tests",
+  "e2e_test": "tests/workflows/docs.spec.ts",
+  "integration_filter": "FullyQualifiedName~WorkflowTests.Docs_",
+  "stage": "private-development",
+  "execution": {
+    "model": "gpt-6.3-astra",
+    "reasoning_effort": "medium",
+    "requested_by_owner": true
+  },
+  "foundation": {
+    "repository": "GhaylStack/ghaylstack",
+    "commit": "8de49efb83121816f5842628946ce6a6096fc94b",
+    "template_version": "1.1.0",
+    "sdk": "11.0.101",
+    "node": "26.14.0"
+  }
+}

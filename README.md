@@ -1,9 +1,35 @@
-# Ghayl Docs | غيل دوكس
+# Ghayl Docs
 
-Documents and correspondence. الوثائق والمراسلات.
+[العربية](README.ar.md) · [GitHub](https://github.com/GhaylStack/ghayl-docs) · [Actions](https://github.com/GhaylStack/ghayl-docs/actions)
 
-Private development repository. Competitor research completed on 13 December 2026; initial implementation and bilingual GhaylStack-style documentation are being integrated. No production release is claimed.
+A registry officer can link an outgoing draft to approved correspondence in the same unit and review the attachment history.
 
-مستودع تطوير خاص. أُنجزت دراسة المنافسين وتُدمج النسخة الأولى مع توثيق عربي وإنجليزي بمنهجية GhaylStack. هذه ليست نسخة إطلاق إنتاجي.
+**Private development build** · Documents and correspondence · `/docs`
 
-Baseline: GhaylStack source `8de49efb83121816f5842628946ce6a6096fc94b`, documentation v1.1.0. Execution agents: GPT-6.3 Astra, Medium reasoning.
+## Run locally
+
+Use the prepared checkout with the generated solution and migration. Install .NET SDK 11.0.101, Node.js 26.14.0 and Docker with Linux containers.
+
+- Windows · `.\run-local.cmd`
+- Bash · `bash run-local.sh`
+- Dashboard default · `http://localhost:5174/docs` · Check the assigned port in Aspire.
+
+Use a requester with an active unit grant and a separate reviewer with `Permissions.Workflows.Approve` on an active approval path. Use a test account with Files upload and read access.
+
+`Permissions.Workflows.Request` · `Files` (PDF)
+
+## First check
+
+Register incoming mail. Check that submission fails without an eligible private PDF. Approve it before linking an outgoing draft.
+
+A reply link records intent only. MIME metadata cannot prove file safety. There is no delivery confirmation, annual numbering or legal retention workflow.
+
+## Handbook
+
+[Introduction](docs/en/introduction.md) · [Quick start](docs/en/quickstart.md) · [User guide](docs/en/product.md) · [Architecture](docs/en/architecture.md) · [Development](docs/en/development.md) · [Testing](docs/en/testing.md) · [Deployment](docs/en/deployment.md) · [Known limitations](docs/en/known-limitations.md) · [Roadmap](docs/en/roadmap.md)
+
+Build the local handbook with `npm install --ignore-scripts` then `npm run docs:build`. Open `site/index.html`.
+
+[Competitor research](docs/research/competitors.md) · [Verification status](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
+
+Keep the original LICENSE, NOTICE, third-party notices and font licenses with redistributed source.
