@@ -68,3 +68,25 @@ JOIN workflows."Decisions" d USING ("TenantId", "RequestId");
 ```
 
 استخدم قاعدة اختبار معزولة وفارغة باسم docsqa وشغّل الأوامر أعلاه مرة واحدة لكل تجربة. احمِ ملف النسخة الاحتياطية وقارن عدد السجلات وبصمة بيانات الاختبار في القاعدتين. افحص مخزن المرفقات الخاصة وبصمات SHA-256 في تجربة استعادة منفصلة.
+
+## Organization register upgrade
+
+Use DbMigrator for every tenant. Keep backups of the previous application, database, private objects and tenant configuration together. Pause writes during index replacement. Before upgrading a disposable ProductDocsRecords fixture run scripts/rehearse-register.sql in docsqa and record the count, distinct Number values and ordered digest of the joined Letters, Requests and Decisions. After two DbMigrator apply runs repeat that check. Legacy numbers have null RegisterRootId and RegisterCode. PostgreSQL NULLS NOT DISTINCT protects their original sequence. Current numbers use the root of the authorized active unit at draft creation. The tenant advisory lock serializes registration with hierarchy changes. Existing labels and retry keys keep their original identity.
+
+An empty rehearsal may reverse OrganizationRegisters. Down rejects any organization-scoped registration because reverting would lose its authority and could merge equal sequences. In that case coordinate a matched backup restoration and reconcile newer writes before reopening.
+
+## Private version recovery
+
+On an isolated Windows service account use Files__Scanner=WindowsDefender, private temporary storage, and synthetic inputs. Check service rights and Defender policy including sample submission before allowing any sensitive data. Non-Windows production deployments require an approved IFileScanner implementation. A positive scan alone does not prove that a PDF is well formed or safe.
+
+Run scripts/qa-docs-live.cjs create with a fresh private manifest path on the disposable stack. Stop writers, back up PostgreSQL and private objects together, and restore to fresh services with an empty cache. Run the same script with verify and the existing manifest. DOCS_QA_MATRIX=yes adds 12 authenticated keyboard checks after restore. The file endpoint GET /api/v1/files/{id}/letter validates current authorization and digest for every request. GET /api/v1/files/{id}/url rejects sealed letters. Allow older signed links to expire before relying on immediate revocation. Preserve the local certificate and demo configuration requirements in the script. Keep manifests outside source control.
+
+## Keyboard and print rehearsal
+
+Start only a disposable demo with an empty register, localhost dashboard and HTTPS API, private storage with the dashboard origin allowed for direct PUT, and a supported scanner. Set DOCS_QA_URL and DOCS_QA_API to their respective localhost origins including ports and without trailing slashes. Use NODE_EXTRA_CA_CERTS for the public localhost development certificate and inject DOCS_QA_DEMO_PASSWORD from the disposable seed configuration. Install dashboard dependencies and Playwright Chromium. Run node --use-system-ca scripts/qa-docs-keyboard.cjs once per disposable environment. It creates an isolated self-review path via API, then uses the keyboard for both documents and the file chooser for PDF selection. A successful full run leaves 12 closed test threads with 24 versions. To resume a layout add --from=en-US-light-1440 with the desired locale, theme and width. Keep evidence for each completed layout and distinguish resumed runs from full runs. Separate HTTP tests exercise reviewer boundaries. Stop and discard the disposable environment when done.
+
+Run the dashboard Playwright Docs suite with one worker. Preserve the two print PNGs in the results folder. In an isolated Python environment with Pillow and zxing-cpp run python scripts/check-docs-labels.py against that folder. Reprint older labels and verify with the intended printer and reader before operational use.
+
+## اختبار لوحة المفاتيح والطباعة
+
+استخدم بيئة مؤقتة خالية من البيانات الحقيقية. تختبر الرحلة اثنتي عشرة حالة وتنشئ أربعًا وعشرين نسخة تجريبية. لا تسجل كلمة المرور أو روابط التخزين. افحص صور الطباعة بقارئ برمجي ثم تحقّق من الملصقات الورقية بالطابعة والقارئ المخصصين للعمل.

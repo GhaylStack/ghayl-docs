@@ -4,7 +4,7 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 
 - [x] Pinned source detached with licenses, notices, Tajawal OFL and dependency inventory retained.
 - [x] Validate source and both rendered handbooks in Windows code page 1252 at 0d558ae.
-- [ ] Run the missing-object HTTP regression and verify the draft has no recorded version until a replacement succeeds. Test a lost copy response and failed cleanup separately.
+- [x] Run the missing-object HTTP regression and verify the draft has no recorded version until a replacement succeeds. Test a lost copy response and failed cleanup separately.
 - [x] ProductDocsRecords generated, reviewed and tested twice with DbMigrator on disposable PostgreSQL 18.7.
 - [x] Local Release build, architecture and unit tests through c7bf462, including UTC rollover.
 - [x] Arabic and English handbook rebuilt and compared from a clean archive.
@@ -12,17 +12,22 @@ Private candidate. The coordinator owns all merge, publication and deployment de
 - [x] Database-only backup rehearsal with 10,000 synthetic letters and 10,000 decisions.
 - [x] Focused HTTP tests against PostgreSQL and RustFS, additional session and file coverage, audit redaction.
 - [x] Review three official competitor sources and run the synthetic bilingual OCR benchmark.
-- [ ] Rehearse coordinated database and private object recovery on an isolated host. Compare version digests and signed download permissions after restart.
-- [ ] Confirm tenant as registration authority, UTC rollover, Muscat due-day policy, PDF limits and class vocabulary with the owner. Test grants across unit moves and concurrent registration through a real year transition.
-- [ ] Provision an approved malware scanner. Confirm rejection on scan and object-store failure. Review private orphan reconciliation on aborted transactions and audit dead-letter handling.
-- [ ] Benchmark representative labeled scans and test accessibility with real authenticated users, keyboard and a screen reader. Include contrast, empty and failure states.
-- [ ] Approve performance thresholds and run a sustained mixed workload. Validate service readiness during database outages.
-- [ ] Verify Amazon Linux metadata refresh in the AWS CLI image. Prove clean Windows and Linux launches and current-commit CI on the protected release path. Review all findings before distribution.
+- [x] Upgrade 10,000 legacy records twice, compare the ordered checksum, reject destructive downgrade, exercise separate organizations, concurrent registration, clock-controlled year rollover and access after a unit move.
+- [x] Run Windows Defender on synthetic staged and sealed PDFs. Simulate scan rejection, storage loss and failed cleanup. Remove the private orphan with the tenant-aware cleanup operation.
+- [x] Restore database and private objects to fresh services on the same host. Verify all three digests, history and denied anonymous downloads. Stop PostgreSQL and observe ready 503 and live 200.
+- [x] Decode both print-media labels in software. Exercise saved overdue preference and access revocation. Exceed 90/100 exact bilingual phrase pairs on both generated layouts.
+- [x] Complete 12 live keyboard layouts across two runs, with intake, PDF upload, approval, reply and closure. Check focus, selector contrast and mocked loading, empty and retry states.
+- [ ] Repeat uninterrupted forward traversal after file selection. Shift+Tab reached Submit when forward Tab missed it.
+- [ ] Complete [DOC-10](docs/ACCEPTANCE.md) on clean Windows and Linux hosts and restore on an independent host.
+- [ ] Confirm use of the active organization root at registration, UTC rollover, Muscat due-day policy, PDF limits and classifications with the owner.
+- [ ] Qualify production scanner policy including the Linux provider, crash reconciliation and audit dead-letter handling.
+- [ ] Reprint legacy labels and check physical hardware, representative operational scans and assistive technology.
+- [ ] Approve performance thresholds and run a sustained mixed workload.
+- [ ] Verify AWS CLI image metadata refresh and protected hosted CI on the final candidate. Review all findings before distribution.
 
 ## قرارات المراجعة
 
-النسخة خاصة. لا يعتمد الإطلاق قبل اختبار استعادة الملفات الخاصة وقاعدة البيانات معًا والتحقق من البصمات والصلاحيات بعد إعادة التشغيل. يلزم اعتماد جهة الترقيم والسنة وحدود الملفات والتصنيفات، وتشغيل ماسح فعلي، واختبار تعطل التخزين ومراجعة أحداث التدقيق المتعثرة. راجع دقة استخراج النص على مسوحات واقعية والإتاحة والأداء وإقلاع النظامين ونتائج التحقق للنسخة النهائية. يتولى المنسق الدمج والنشر.
-
+النسخة خاصة. نجح التحقق من الترقيم والنسخ والاستعادة على المضيف نفسه وتعطل التخزين. يبقى اختبار الاستعادة على مضيف مستقل والإقلاع على نظامين نظيفين واعتماد سياسات الفحص والترقيم. يلزم التحقق من الملصقات الورقية بعد إعادة طباعتها واختبار المسوحات الواقعية والإتاحة والأداء ومراجعة نتائج التحقق للنسخة النهائية. يتولى المنسق الدمج والنشر.
 
 ## Windows review · 30ce15e
 

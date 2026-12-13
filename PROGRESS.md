@@ -13,19 +13,20 @@
 | 8755bc1, 46b965d | Approved referral replies, clean sealed downloads and audit masking |
 | 0d558ae | Staging checks under the file lock, interrupted copy cleanup and Windows UTF-8 validation |
 
-Windows source and handbook validation passed at 0d558ae. The new HTTP test removes a synthetic upload before attachment and retries with a fresh file. Run it with the full Docs filter and verify production scanning separately.
-
-نجح التحقق من المصدر والدليل على Windows. يغطي الاختبار الجديد فقدان الملف المؤقت وإعادة المحاولة. يلزم تشغيله والتحقق من ماسح فعلي.
+| 8301c79 | Organization-scoped registers, guarded migration, scanned private copies, permission checks on every letter download |
+| 96d076b, e265e40 | Form benchmark and restored-register keyboard checks |
+| 63b2b5f | Tenant permission cache isolation |
+| 9f63ee3, 2941cad | Code 39 correction, saved filter and retry tests, contrast checks and mixed-script text extraction |
+| 2aaf1df, 69c8dba, a02ea36 | Bilingual handbook and live keyboard authoring harness |
 
 ## Resume
 
-Read [test evidence](docs/TEST-EVIDENCE.md) and [open checks](RELEASE-CHECKLIST.md) first. Use the PR head and disposable data. Repeat [setup and recovery](DEVELOPMENT.md), including private object recovery with hashes and access checks after restart. Confirm failure handling with a real scanner. Run authenticated browser journeys and clean Windows and Linux checks. Submit the evidence to the coordinator for release gates. No merge or deployment is authorized here.
+Six P0 and four P1 criteria have local evidence. DOC-10 needs clean hosts and independent recovery. Keyboard authoring completed 12 layouts in two runs. Both generated bilingual benchmarks exceeded 90/100. Start with the [acceptance register](docs/ACCEPTANCE.md), [test evidence](docs/TEST-EVIDENCE.md) and [release checks](RELEASE-CHECKLIST.md). The Windows rehearsal preserved 10,000 legacy entries through upgrade. A separate paired same-host recovery verified three private versions, two histories and database outage behavior. Use [the runbook](DEVELOPMENT.md) on clean Windows and Linux installations and an independent recovery host. Approve the organization policy and scanner configuration with the owners. Reprint earlier labels. No merge or deployment is authorized here.
 
 ## نقطة الاستئناف
 
-ابدأ من آخر نسخة في المسودة واقرأ [سجل الاختبارات](docs/TEST-EVIDENCE.md) و[الفحوص المتبقية](RELEASE-CHECKLIST.md). أعد تجربة الاستعادة مع التخزين الخاص وقارن البصمات وصلاحيات التنزيل بعد إعادة التشغيل. اختبر تعطل التخزين والماسح الحقيقي، ثم رحلة مستخدم مسجّل وإقلاع النظامين من بيئة نظيفة. راجع [دليل المنتج](docs/ar/product.md) قبل اعتماد الترقيم ومواعيد الاستحقاق. تبقى بوابات الإصدار والدمج والنشر لدى المنسق.
+نجحت ترقية عشرة آلاف قيد تجريبي واستعادة النسخ الثلاث وسجلّي الحركات على المضيف نفسه. ابدأ من [سجل القبول](docs/ACCEPTANCE.md) ثم اختبر الإقلاع على نظامين نظيفين والاستعادة على مضيف مستقل. راجع [دليل المنتج](docs/ar/product.md) قبل اعتماد جذر المؤسسة للترقيم ومواعيد الاستحقاق. أعد طباعة الملصقات القديمة من الأرقام المحفوظة. تبقى بوابات الإصدار والدمج والنشر لدى المنسق.
 
-
-## Windows checkpoint · 30ce15e
+## Earlier Windows checkpoint · 30ce15e
 
 Release build, 9/9 unit, 64/64 architecture, 5/5 product HTTP and 106/106 additional HTTP tests passed. Chromium mocked suite, 12 passed. Connected login passed in both languages. See [test evidence](docs/TEST-EVIDENCE.md). Resume with clean Windows startup, data-preserving recovery, paired off-host recovery and remaining scope scenarios. Keep the draft open.
