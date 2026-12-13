@@ -46,3 +46,7 @@ Finbuckle.MultiTenant 10.2.0 is Apache-2.0. The two EF Core adapters are compile
 The Terraform CLI is optional. HashiCorp distributes its current CLI under BUSL-1.1 with an additional use grant. Review [HashiCorp licensing](https://www.hashicorp.com/en/license) before using it in a competing hosted offering. Running this kit locally requires no paid NuGet or npm subscription. Cloud resources, store distribution and optional hosted services may have separate charges.
 
 The source kit uses Playwright for PDF rendering. The supplied showcase and brand artwork are separate from third-party library licenses. Keep the attribution and applicable source offers for redistributed MPL components. Review the individual package files flagged in the inventories before shipping binaries.
+
+## Optional local OCR tools for Ghayl Docs
+
+The operator installs Pillow (HPND), Tesseract and its Arabic and English trained data (Apache-2.0 in the tested distribution), and Poppler command line utilities separately. This repository contains the workflow scripts. It does not bundle those external packages, trained models or test fonts. The optional printed-label test uses zxing-cpp installed separately. Review the notices supplied with the chosen binaries and models before distribution.

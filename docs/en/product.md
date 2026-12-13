@@ -5,7 +5,7 @@
 Open `/docs` as a requester with `Permissions.Workflows.Request` in the responsible active unit. Use a separate reviewer with an active approval assignment and Files upload and view permissions as appropriate.
 
 1. Select Incoming or Outgoing. Choose a classification and the unit approval path. Enter the subject, correspondent, external reference and due day. Preserve leading zeros. For incoming correspondence, select Response required when applicable.
-2. Save the draft. Copy the register number or print the Code 39 label. A scan supplies a number to search within the authenticated register. Each tenant has separate incoming and outgoing sequences per UTC year. Drafts consume numbers. Gaps are possible.
+2. Save the draft. Copy the register number or print the Code 39 label. A scan supplies a number to search within the authenticated register. Each active top-level organization within the tenant has separate incoming and outgoing sequences per UTC year. IN-003-2032-000017 identifies register 003. Child units share their root’s sequence. A move changes future allocations. Existing numbers and legacy labels such as IN-2031-000017 stay unchanged. Scanning a full number finds only its authorized record. Reprint labels generated before the Code 39 correction from the unchanged human-readable numbers. Older bars may be unreadable or encode the wrong prefix. Drafts consume numbers. Gaps are possible.
 3. Attach a private PDF up to 20 MiB before submission. Check the version and SHA-256. While in Draft or Returned, attach another file to add a version. Previous files remain available through the same authorization policy. Refresh after a revision conflict.
 4. After incoming approval, select Outgoing and choose the parent in Reply to. Search first to find older records. The parent must be approved, open, readable and in the same unit. Registration sends nothing externally.
 5. On an approved record, the requester can refer it to another active requester in that unit by user UUID. The current recipient acknowledges receipt. Reassignment replaces referral access. To close, supply a reason. A pending acknowledgment or missing approved reply for a required response prevents closure. Closure does not destroy files.
@@ -14,20 +14,20 @@ Open `/docs` as a requester with `Permissions.Workflows.Request` in the responsi
 
 Search by number, letter UUID, parent UUID, subject, correspondent, reference, classification or indexed text. Digits and optional Arabic vowel marks are normalized for matching. Results include the latest 100 authorized matches from your records and referrals. Overdue uses the Muscat calendar. Remembering the overdue filter stores a flag for this account and tenant in this browser.
 
-For a synthetic trial, download a verified version while the request is editable. In a restricted offline workspace with Poppler, Python 3 and Tesseract Arabic and English data, run:
+For a synthetic trial, download a verified version while the request is editable. In a restricted offline workspace with Poppler, Python 3, Pillow and Tesseract Arabic and English data, run:
 
 ```sh
 python3 scripts/ocr-letter.py letter.pdf SHA256_FROM_VERSION private-result.json
 ```
 
-Review the JSON locally and select it under Index local OCR for that version. Delete temporary copies according to policy. Input is limited to 10 pages and 32,000 UTF-16 units. The requester supplies the derived text once. Matching the digest links it to a version but cannot prove transcription accuracy. The API returns no OCR excerpts. Keep the JSON as private as the original.
+Each page uses two mixed-script passes and two Arabic passes. The last pass closes gaps between detected text lines in a working image. The original remains unchanged. Candidate lines may repeat or contain errors. Review the JSON locally and select it under Index local OCR for that version. Delete temporary copies according to policy. Input is limited to 10 pages and 32,000 UTF-16 units. The requester supplies the derived text once. Matching the digest links it to a version but cannot prove transcription accuracy. The API returns no OCR excerpts. Keep the JSON as private as the original.
 
 ## HTTP and storage
 
 Use the authenticated tenant context. POST `/api/v1/workflows/docs` accepts `CreateLetterCommand` and returns the request UUID. Reuse the submission key only for identical retries. A changed payload conflicts. The tenant lock serializes allocation and a unique index guards the sequence. A due date is a calendar day, independent of UI culture. Classifications are General, Finance, Legal and Operations.
 
-GET the same path with `search`, `unitId`, `outgoing` and `overdueBefore` or use `requestId` for authorized detail. POST `/api/v1/workflows/requests/attachments` with id, fileId and expectedRevision. POST `/api/v1/workflows/docs/index` with id, fileId, expectedRevision, digest and text. POST `/api/v1/workflows/docs/track` with id, expectedRevision and action (Refer with recipient, Acknowledge or Close with reason). Read the workflow history for actors, times, actions and notes.
+GET the same path with `search`, `unitId`, `outgoing` and `overdueBefore` or use `requestId` for authorized detail. POST `/api/v1/workflows/requests/attachments` with id, fileId and expectedRevision. POST `/api/v1/workflows/docs/index` with id, fileId, expectedRevision, digest and text. POST `/api/v1/workflows/docs/track` with id, expectedRevision and action (Refer with recipient, Acknowledge or Close with reason). Read the workflow history for actors, times, actions and notes. Download a version with authenticated GET /api/v1/files/{fileId}/letter. The API checks current rights and SHA-256 on every download and refuses signed URLs for these versions.
 
 ## Operator checks
 
-Review ProductDocsRecords in the Workflows migrations. Back up each tenant database with its private object store. Apply DbMigrator twice in isolation, restore into a separate environment, verify journal order and recompute every version digest. Restore the matching application, database and object snapshot together for rollback. See [limits](known-limitations.md) and [deployment](deployment.md).
+Review ProductDocsRecords and OrganizationRegisters in the Workflows migrations. Back up each tenant database with its private object store. Apply DbMigrator twice in isolation, restore into a separate environment, verify journal order and recompute every version digest. Restore the matching application, database and object snapshot together for rollback. See [limits](known-limitations.md) and [deployment](deployment.md).
