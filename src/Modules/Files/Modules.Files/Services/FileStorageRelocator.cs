@@ -186,27 +186,37 @@ public sealed partial class FileStorageRelocator(
 
     // Workflows owns this transaction. Defer original-key cleanup to the committed outbox.
     internal async Task SealAsync(Guid fileId, AmbientDbTransactionRegistry transactions,
-        Action<FileAsset> validate, Func<FileAsset, string, CancellationToken, Task> verify, CancellationToken ct)
+        Func<FileAsset, CancellationToken, Task> validate, Func<FileAsset, string, CancellationToken, Task> verify, CancellationToken ct)
     {
         var ambient = transactions.Find(db.Database.GetDbConnection())
             ?? throw new InvalidOperationException("A registration transaction is required.");
         await db.Database.UseTransactionAsync(ambient, ct).ConfigureAwait(false);
         var asset = await LoadLockedAsync(fileId, ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("File no longer available.");
-        validate(asset);
+        await validate(asset, ct).ConfigureAwait(false);
         var oldKey = asset.StorageKey;
         var key = oldKey[..(oldKey.AsSpan().LastIndexOf('/') + 1)] + Guid.NewGuid().ToString("N") + ".pdf";
-        await storage.CopyAsync(oldKey, key, ct).ConfigureAwait(false);
         try
         {
+            // The store may finish writing even when the client loses the copy response.
+            await storage.CopyAsync(oldKey, key, ct).ConfigureAwait(false);
             await verify(asset, key, ct).ConfigureAwait(false);
             asset.RelocateStorage(key);
             await db.SaveChangesAsync(ct).ConfigureAwait(false);
             await outbox.AddAsync(NewEvent(asset, oldKey, key), ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception failure)
         {
-            await storage.RemoveAsync(key, CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                await storage.RemoveAsync(key, CancellationToken.None).ConfigureAwait(false);
+                if (await storage.ExistsAsync(key, CancellationToken.None).ConfigureAwait(false))
+                    LogDiscardCopyFailed(logger, failure, fileId, key);
+            }
+            catch (Exception cleanupFailure)
+            {
+                LogDiscardCopyFailed(logger, cleanupFailure, fileId, key);
+            }
             throw;
         }
     }

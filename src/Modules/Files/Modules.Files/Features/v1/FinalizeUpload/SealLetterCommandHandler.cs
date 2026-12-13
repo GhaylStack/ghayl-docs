@@ -29,11 +29,16 @@ public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, ISt
         if (!await policy.CanAttachAsync(command.RequestId, actor, cancellationToken).ConfigureAwait(false))
             throw new ForbiddenException();
         string? digest = null;
-        await relocator.SealAsync(command.FileId, transactions, asset =>
+        await relocator.SealAsync(command.FileId, transactions, async (asset, ct) =>
         {
             if (asset.IsDeleted || asset.OwnerType != "WorkflowRequest" || asset.OwnerId != command.RequestId ||
                 asset.Visibility != Visibility.Private || asset.Status != FileAssetStatus.Available ||
+                asset.ScanStatus != ScanStatus.Clean ||
                 asset.SizeBytes is < 16 or > 20971520 || !asset.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
+                throw Invalid();
+            // Check the staging object under the file lock. The copy still needs independent verification.
+            var source = await storage.HeadObjectAsync(asset.StorageKey, ct).ConfigureAwait(false);
+            if (source?.SizeBytes != asset.SizeBytes || !string.Equals(source.ContentType, asset.ContentType, StringComparison.OrdinalIgnoreCase))
                 throw Invalid();
         }, async (asset, key, ct) =>
         {

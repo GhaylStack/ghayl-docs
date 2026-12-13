@@ -1,6 +1,11 @@
 using GhaylDocs.Modules.Auditing.Contracts;
 using Microsoft.AspNetCore.Routing;
 using P = GhaylDocs.Modules.Workflows.Contracts.WorkflowPermissions;
+using Finbuckle.MultiTenant;
+using Finbuckle.MultiTenant.Abstractions;
+using GhaylDocs.Framework.Shared.Multitenancy;
+using GhaylDocs.Framework.Storage.Services;
+using GhaylDocs.Modules.Files.Data;
 using GhaylDocs.Modules.Files.Contracts.v1.DTOs;
 using GhaylDocs.Modules.Workflows.Contracts.v1;
 using Integration.Tests.Infrastructure;
@@ -182,6 +187,40 @@ public sealed partial class WorkflowTests
         (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Closed.ShouldBeTrue();
         var history = (await DetailsAsync(admin, id)).History;
         history.Where(d => d.Action == "AttachVersion").Select(d => d.Comment).ShouldBe(["1", "2"]);
+    }
+
+    [Fact]
+    public async Task Docs_missing_staged_object_leaves_no_version_and_a_fresh_upload_can_retry()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var path = await PathAsync(admin, await NewUnitAsync(admin), await ActorAsync(admin));
+        var id = await PostAsync(admin, "docs", new CreateLetterCommand(path, Guid.NewGuid(), "Recovery",
+            "جهة", "00017", new DateOnly(2031, 4, 3), null));
+        var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF"u8.ToArray();
+        var upload = await UploadLetterAsync(admin, id, bytes);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            var tenant = await services.GetRequiredService<IMultiTenantStore<AppTenantInfo>>().GetAsync(TestConstants.RootTenantId);
+            services.GetRequiredService<IMultiTenantContextSetter>().MultiTenantContext = new MultiTenantContext<AppTenantInfo>(tenant);
+            var db = services.GetRequiredService<FilesDbContext>();
+            var key = await db.FileAssets.Where(f => f.Id == upload.FileAssetId).Select(f => f.StorageKey).SingleAsync();
+            var storage = services.GetRequiredService<IStorageService>();
+            await storage.RemoveAsync(key);
+            (await storage.ExistsAsync(key)).ShouldBeFalse();
+        }
+        using var failed = await admin.PostAsJsonAsync($"{Base}/requests/attachments",
+            new { id, fileId = upload.FileAssetId, expectedRevision = 1 });
+        failed.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var url = $"{Base}/docs?requestId={id}";
+        var draft = (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
+        draft.Request.Revision.ShouldBe(1);
+        draft.Versions.ShouldBeEmpty();
+        (await ActAsync(admin, id, 1, "Submit")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var replacement = await UploadLetterAsync(admin, id, bytes);
+        await PostAsync(admin, "requests/attachments", new { id, fileId = replacement.FileAssetId, expectedRevision = 1 });
+        var saved = (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
+        saved.Versions.Single().FileId.ShouldBe(replacement.FileAssetId);
     }
 
     private static async Task<PresignedUploadResponse> UploadLetterAsync(HttpClient admin, Guid id, byte[] bytes)
