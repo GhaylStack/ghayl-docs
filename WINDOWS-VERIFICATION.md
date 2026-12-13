@@ -17,6 +17,28 @@ dotnet test src/Tests/Workflows.Tests/Workflows.Tests.csproj -c Release --logger
 dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --filter 'FullyQualifiedName~WorkflowTests.Docs_' --blame-hang-timeout 8min --blame-hang-dump-type none --logger 'trx;LogFileName=http.trx'
 ```
 
+## [c52a2897742b](https://github.com/GhaylStack/ghayl-docs/commit/c52a2897742bdbe3f8e5e3f99d7c64d613e3c20e)
+
+Bilingual documentation, product metadata, XML and source provenance validated.
+Verified GhaylDocs source, migration and test selection.
+
+**unit** · 8/8 passed. Exit code 0.
+
+- Passed · `Workflows.Tests.WorkflowValidationTests.Invalid_action_or_revision_is_rejected(action: "Approve", revision: 0)`
+- Passed · `Workflows.Tests.LetterTests.Validate_required_identity_and_product_fields`
+- Passed · `Workflows.Tests.LetterTests.Search_preserves_leading_zeroes_and_normalizes_mixed_text(input: " خِطاب رقم ١٢ ", expected: "خطاب رقم 12")`
+- Passed · `Workflows.Tests.LetterTests.Search_preserves_leading_zeroes_and_normalizes_mixed_text(input: "ab-۰۰۱", expected: "AB-001")`
+- Passed · `Workflows.Tests.WorkflowValidationTests.Path_requires_an_ordered_step_with_a_supported_assignee`
+- Passed · `Workflows.Tests.LetterTests.Tracking_requires_revision_recipient_and_closure_reason`
+- Passed · `Workflows.Tests.LetterTests.Search_preserves_leading_zeroes_and_normalizes_mixed_text(input: "IN-2026-000123", expected: "IN-2026-000123")`
+- Passed · `Workflows.Tests.WorkflowValidationTests.Invalid_action_or_revision_is_rejected(action: "Skip", revision: 1)`
+
+**http** · 3/3 passed. Exit code 0.
+
+- Passed · `Integration.Tests.Tests.Workflows.WorkflowTests.Docs_reviewer_can_read_and_approve_only_after_submission`
+- Passed · `Integration.Tests.Tests.Workflows.WorkflowTests.Docs_draft_retries_are_atomic_and_foreign_tenants_cannot_access_the_record`
+- Passed · `Integration.Tests.Tests.Workflows.WorkflowTests.Docs_private_versions_reject_spoofed_bytes_stale_writes_and_unauthorized_search`
+
 ## [0d3ac3a89678](https://github.com/GhaylStack/ghayl-docs/commit/0d3ac3a89678152d628cb0306a996342db4dec29)
 
 Bilingual documentation, product metadata, XML and source provenance validated.
