@@ -17,6 +17,28 @@ dotnet test src/Tests/Workflows.Tests/Workflows.Tests.csproj -c Release --logger
 dotnet test src/Tests/Integration.Tests/Integration.Tests.csproj -c Release --filter 'FullyQualifiedName~WorkflowTests.Docs_' --blame-hang-timeout 8min --blame-hang-dump-type none --logger 'trx;LogFileName=http.trx'
 ```
 
+## [0d3ac3a89678](https://github.com/GhaylStack/ghayl-docs/commit/0d3ac3a89678152d628cb0306a996342db4dec29)
+
+Bilingual documentation, product metadata, XML and source provenance validated.
+Verified GhaylDocs source, migration and test selection.
+
+**unit** · 8/8 passed. Exit code 0.
+
+- Passed · `Workflows.Tests.WorkflowValidationTests.Invalid_action_or_revision_is_rejected(action: "Approve", revision: 0)`
+- Passed · `Workflows.Tests.LetterTests.Search_preserves_leading_zeroes_and_normalizes_mixed_text(input: " خِطاب رقم ١٢ ", expected: "خطاب رقم 12")`
+- Passed · `Workflows.Tests.WorkflowValidationTests.Invalid_action_or_revision_is_rejected(action: "Skip", revision: 1)`
+- Passed · `Workflows.Tests.LetterTests.Search_preserves_leading_zeroes_and_normalizes_mixed_text(input: "IN-2026-000123", expected: "IN-2026-000123")`
+- Passed · `Workflows.Tests.WorkflowValidationTests.Path_requires_an_ordered_step_with_a_supported_assignee`
+- Passed · `Workflows.Tests.LetterTests.Validate_required_identity_and_product_fields`
+- Passed · `Workflows.Tests.LetterTests.Search_preserves_leading_zeroes_and_normalizes_mixed_text(input: "ab-۰۰۱", expected: "AB-001")`
+- Passed · `Workflows.Tests.LetterTests.Tracking_requires_revision_recipient_and_closure_reason`
+
+**http** · 1/3 passed. Exit code 1.
+
+- Failed · `Integration.Tests.Tests.Workflows.WorkflowTests.Docs_reviewer_can_read_and_approve_only_after_submission`
+- Passed · `Integration.Tests.Tests.Workflows.WorkflowTests.Docs_draft_retries_are_atomic_and_foreign_tenants_cannot_access_the_record`
+- Failed · `Integration.Tests.Tests.Workflows.WorkflowTests.Docs_private_versions_reject_spoofed_bytes_stale_writes_and_unauthorized_search`
+
 ## [097e3e18a626](https://github.com/GhaylStack/ghayl-docs/commit/097e3e18a626598e0ff00111d00426eb8f39f6d8)
 
 Bilingual documentation, product metadata, XML and source provenance validated.
@@ -47,3 +69,22 @@ http · no completed run recorded.
 ## Remaining checks
 
 Re-run on the integrated head. Complete architecture, both web builds, live bilingual browser journeys, backup and restore, load tests and release verification. See [release scope](FEATURE-MATRIX.md).
+
+## Handbook and launcher preflight
+
+[Implementation 0d3ac3a89678](https://github.com/GhaylStack/ghayl-docs/commit/0d3ac3a89678152d628cb0306a996342db4dec29) with the docs/.gitattributes LF rule from this review. Windows, Node 26.14.0, npm 11.21.3. The archive SHA-256 matched the Node distribution manifest.
+
+CheckOnly detected the SDK, Node and Docker Linux engine. It warned about PATH length. It starts no services.
+
+Generated 22 HTML pages. Checked 572 local references, Arabic RTL and English LTR markup, and coverage of both search indexes. No changed or untracked site files after regeneration. External links and browser interactions need separate checks.
+
+Use a fresh checkout containing both branches so the line-ending rule applies.
+
+```powershell
+.\run-local.cmd -CheckOnly
+npm ci --ignore-scripts --no-audit --no-fund
+node scripts/build-docs.mjs
+python -X utf8 scripts/check-handbook.py
+git diff --exit-code -- site
+git ls-files --others --exclude-standard -- site
+```
