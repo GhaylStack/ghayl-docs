@@ -12,6 +12,8 @@ public sealed class CreateLetterCommandValidator : AbstractValidator<CreateLette
         RuleFor(x => x.Subject).NotEmpty().MaximumLength(240);
         RuleFor(x => x.Party).NotEmpty().MaximumLength(120);
         RuleFor(x => x.Reference).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.Classification).Must(c => c is "General" or "Finance" or "Legal" or "Operations");
+        RuleFor(x => x.ResponseRequired).Equal(false).When(x => x.Outgoing || x.ReplyTo.HasValue);
         RuleFor(x => x.Due).NotEmpty();
         RuleFor(x => x.ReplyTo).NotEqual(Guid.Empty);
     }

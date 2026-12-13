@@ -16,6 +16,13 @@ public sealed partial class WorkflowTests
         var command = new CreateLetterCommand(path, Guid.NewGuid(), "Synthetic", "مؤسسة", "A-001", new DateOnly(2031, 4, 3), null);
         var ids = await Task.WhenAll(PostAsync(admin, "docs", command), PostAsync(admin, "docs", command));
         ids[0].ShouldBe(ids[1]);
+        var unique = Guid.NewGuid().ToString("N");
+        var distinct = command with { Subject = unique + " خِطاب ١٢", Reference = "0007" };
+        await Task.WhenAll(PostAsync(admin, "docs", distinct with { SubmissionKey = Guid.NewGuid() }),
+            PostAsync(admin, "docs", distinct with { SubmissionKey = Guid.NewGuid() }));
+        var matches = await admin.GetFromJsonAsync<List<LetterDto>>($"{Base}/docs?outgoing=false&search={unique}%20خطاب%2012");
+        matches!.Select(x => x.Number).Distinct().Count().ShouldBe(2);
+        matches!.All(x => x.Reference == "0007").ShouldBeTrue();
         var url = $"{Base}/docs?requestId={ids[0]}";
         var rows = await admin.GetFromJsonAsync<List<LetterDto>>(url);
         rows!.Single().Request.Status.ShouldBe("Draft");
@@ -52,24 +59,40 @@ public sealed partial class WorkflowTests
         var id = await PostAsync(admin, "docs", command);
         var url = $"{Base}/docs?requestId={id}";
         (await reviewer.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var bytes = "%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n"u8.ToArray();
         using var upload = await admin.PostAsJsonAsync("/api/v1/files/upload-url",
             new { ownerType = "WorkflowRequest", ownerId = id, fileName = "letter.pdf", contentType = "application/pdf",
-                sizeBytes = 3, visibility = 1, category = "Document" });
+                sizeBytes = bytes.Length, visibility = 1, category = "Document" });
         var signed = await upload.DeserializeAsync<PresignedUploadResponse>();
         using var raw = new HttpClient();
-        using var content = new ByteArrayContent([80, 68, 70]);
+        using var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
         (await raw.PutAsync(signed.UploadUrl, content)).EnsureSuccessStatusCode();
         (await admin.PostAsync($"/api/v1/files/{signed.FileAssetId}/finalize", null)).EnsureSuccessStatusCode();
         await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId });
-        (await ActAsync(admin, id, 1, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(admin, id, 2, "Submit")).EnsureSuccessStatusCode();
         var record = (await reviewer.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
         record.Request.Status.ShouldBe("Pending");
-        (await ActAsync(reviewer, id, 3, "Approve")).EnsureSuccessStatusCode();
+        record.Versions.Single().Digest.ShouldBe(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)));
+        var download = await admin.GetFromJsonAsync<PresignedDownloadResponse>($"/api/v1/files/{signed.FileAssetId}/url");
+        (await raw.GetByteArrayAsync(download!.Url)).ShouldBe(bytes);
+        (await ActAsync(reviewer, id, 4, "Approve")).EnsureSuccessStatusCode();
         (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Approved");
         var reply = await PostAsync(admin, "docs", command with { SubmissionKey = Guid.NewGuid(), ReplyTo = record.Id });
         var outgoing = (await admin.GetFromJsonAsync<List<LetterDto>>($"{Base}/docs?requestId={reply}"))!.Single();
         outgoing.ReplyTo.ShouldBe(record.Id);
         outgoing.Id.ShouldNotBe(record.Id);
+        outgoing.Number.ShouldStartWith("OUT-");
+        var (recipient, address) = await _scenario.CreateUserAsync(admin, P.Request);
+        using var staff = await _auth.CreateAuthenticatedClientAsync(address, TestConstants.DefaultPassword);
+        var refer = new TrackLetterCommand(id, 5, "Refer", recipient);
+        (await admin.PostAsJsonAsync($"{Base}/docs/track", refer)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        await ScopeAsync(admin, unit, recipient, P.Request);
+        await PostAsync(admin, "docs/track", refer);
+        (await admin.PostAsJsonAsync($"{Base}/docs/track", refer)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await staff.GetAsync(url)).EnsureSuccessStatusCode();
+        await PostAsync(staff, "docs/track", new TrackLetterCommand(id, 6, "Acknowledge"));
+        await PostAsync(admin, "docs/track", new TrackLetterCommand(id, 7, "Close", Reason: "Resolved"));
+        (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Closed.ShouldBeTrue();
     }
 }

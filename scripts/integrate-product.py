@@ -58,7 +58,7 @@ replace("Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs", "ActOnWorkfl
 replace("Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs", "                    request.Step = 0;", '''                    if (request.SourceType == "GhaylDocs")
                     {
                         var fileId = await db.Attachments.Where(a => a.RequestId == request.Id && a.TenantId == writer.Access.Tenant)
-                            .OrderByDescending(a => a.Id).Select(a => a.FileId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+                            .Where(a => a.Digest != null).OrderByDescending(a => a.LetterVersion).Select(a => a.FileId).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
                         if (fileId == Guid.Empty) throw WorkflowWriter.Conflict();
                         var file = await mediator.Send(new GetFileMetadataQuery(fileId), cancellationToken).ConfigureAwait(false);
                         if (file.OwnerType != "WorkflowRequest" || file.OwnerId != request.Id || file.Visibility != Visibility.Private ||
@@ -71,6 +71,29 @@ replace("Features/v1/ActOnWorkflow/ActOnWorkflowCommandHandler.cs", "           
 replace("@pages/workflows/page.tsx", "        key={action} disabled={write.isPending}", "        key={action} disabled={write.isPending || (action === \"Submit\" && r.sourceType === \"GhaylDocs\" && !attachments.length)}")
 
 labels = {
+  "General": ["General", "عام"],
+  "Legal": ["Legal", "قانوني"],
+  "Finance": ["Finance", "مالي"],
+  "Operations": ["Operations", "تشغيلي"],
+  "docCategory": ["Classification", "التصنيف"],
+  "docRequired": ["Response required", "يتطلب ردًا"],
+  "docDirection": ["Direction", "الاتجاه"],
+  "docAll": ["All", "الكل"],
+  "docClosed": ["Closed", "مغلق"],
+  "docSaved": ["Remember overdue filter", "تذكر تصفية المتأخر"],
+  "docSearch": ["Search register", "بحث في السجل"],
+  "docRecipient": ["Recipient user ID", "معرّف المستخدم المحال إليه"],
+  "Refer": ["Refer", "إحالة"],
+  "Close": ["Close case", "إغلاق المعاملة"],
+  "Acknowledge": ["Acknowledge receipt", "تأكيد الاستلام"],
+  "docReason": ["Closure reason", "سبب الإغلاق"],
+  "docReceived": ["Receipt acknowledged", "تم تأكيد الاستلام"],
+  "AttachVersion": ["PDF version attached", "أُرفقت نسخة PDF"],
+  "docPrint": ["Print barcode", "طباعة الرمز الشريطي"],
+  "docUnit": ["Filter by approval unit", "تصفية بوحدة الموافقة"],
+  "docNumber": ["Registration number", "رقم القيد"],
+  "docResults": ["Latest 100 matches including referrals", "أحدث ١٠٠ نتيجة تشمل الإحالات"],
+
   "productName": [
     "Correspondence register",
     "سجل المراسلات"

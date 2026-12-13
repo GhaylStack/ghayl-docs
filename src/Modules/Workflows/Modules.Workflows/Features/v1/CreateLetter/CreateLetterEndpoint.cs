@@ -1,3 +1,5 @@
+using GhaylDocs.Framework.Shared.Identity.Authorization;
+using GhaylDocs.Modules.Workflows.Contracts;
 using GhaylDocs.Modules.Workflows.Contracts.v1;
 using Mediator;
 using Microsoft.AspNetCore.Builder;
@@ -13,13 +15,22 @@ public static class CreateLetterEndpoint
     internal static RouteHandlerBuilder MapCreateLetterEndpoint(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapPost("/docs", async (CreateLetterCommand command, IMediator mediator, CancellationToken ct) =>
             Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
-            .WithName("CreateLetter");
+            .WithName("CreateLetter").RequirePermission(WorkflowPermissions.Request);
 }
 
 public static class ListLettersEndpoint
 {
     internal static RouteHandlerBuilder MapListLettersEndpoint(this IEndpointRouteBuilder endpoints) =>
-        endpoints.MapGet("/docs", async (Guid? requestId, IMediator mediator, CancellationToken ct) =>
-            Results.Ok(await mediator.Send(new ListLettersQuery(requestId), ct).ConfigureAwait(false)))
+        endpoints.MapGet("/docs", async (Guid? requestId, string? search, Guid? unitId, bool? outgoing,
+            DateOnly? overdueBefore, IMediator mediator, CancellationToken ct) =>
+            Results.Ok(await mediator.Send(new ListLettersQuery(requestId, search, unitId, outgoing, overdueBefore), ct).ConfigureAwait(false)))
             .WithName("ListLetters");
+}
+
+public static class TrackLetterEndpoint
+{
+    internal static RouteHandlerBuilder MapTrackLetterEndpoint(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/docs/track", async (TrackLetterCommand command, IMediator mediator, CancellationToken ct) =>
+            Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false)))
+            .WithName("TrackLetter").RequirePermission(WorkflowPermissions.Request);
 }

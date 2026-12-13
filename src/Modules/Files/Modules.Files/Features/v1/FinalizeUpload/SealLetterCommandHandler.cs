@@ -1,0 +1,50 @@
+using System.Net;
+using System.Security.Cryptography;
+using GhaylDocs.Framework.Core.Context;
+using GhaylDocs.Framework.Core.Exceptions;
+using GhaylDocs.Framework.Storage.Services;
+using GhaylDocs.Modules.Files.Contracts.v1.Commands;
+using GhaylDocs.Modules.Files.Contracts.v1.DTOs;
+using GhaylDocs.Modules.Files.Domain;
+using GhaylDocs.Modules.Files.Services;
+using Mediator;
+
+namespace GhaylDocs.Modules.Files.Features.v1.FinalizeUpload;
+
+// Internal mediator operation. The original presigned PUT must never target the registered bytes.
+public sealed class SealLetterCommandHandler(FileStorageRelocator relocator, IStorageService storage,
+    IFileScanner scanner, ICurrentUser user, FileAccessPolicyRegistry policies) : ICommandHandler<SealLetterCommand, string>
+{
+    private static CustomException Invalid() => new("Invalid private PDF.", (IEnumerable<string>?)null, HttpStatusCode.Conflict);
+
+    public async ValueTask<string> Handle(SealLetterCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var actor = user.GetUserId().ToString();
+        var policy = policies.Resolve("WorkflowRequest") ?? throw new ForbiddenException();
+        if (!await policy.CanAttachAsync(command.RequestId, actor, cancellationToken).ConfigureAwait(false))
+            throw new ForbiddenException();
+        string? digest = null;
+        await relocator.MoveAsync(command.FileId, asset =>
+        {
+            if (asset.IsDeleted || asset.OwnerType != "WorkflowRequest" || asset.OwnerId != command.RequestId ||
+                asset.Visibility != Visibility.Private || asset.Status != FileAssetStatus.Available ||
+                asset.SizeBytes is < 16 or > 20971520 || !asset.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
+                throw Invalid();
+            return true;
+        }, async (asset, key, ct) =>
+        {
+            var head = await storage.HeadObjectAsync(key, ct).ConfigureAwait(false);
+            if (head?.SizeBytes != asset.SizeBytes || !string.Equals(head.ContentType, asset.ContentType, StringComparison.OrdinalIgnoreCase)
+                || await scanner.ScanAsync(key, ct).ConfigureAwait(false) != ScanStatus.Clean) throw Invalid();
+            var file = await storage.DownloadAsync(key, ct).ConfigureAwait(false) ?? throw Invalid();
+            await using var stream = file.Stream;
+            var bytes = new byte[(int)asset.SizeBytes];
+            await stream.ReadExactlyAsync(bytes, ct).ConfigureAwait(false);
+            if (!bytes.AsSpan().StartsWith("%PDF-"u8) || !((ReadOnlySpan<byte>)bytes).TrimEnd(" \r\n\t"u8).EndsWith("%%EOF"u8))
+                throw Invalid();
+            digest = Convert.ToHexString(SHA256.HashData(bytes));
+        }, cancellationToken).ConfigureAwait(false);
+        return digest ?? throw Invalid();
+    }
+}

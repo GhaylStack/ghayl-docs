@@ -18,16 +18,26 @@ export function DocsPage() {
   const { t } = useTranslation("workflows");
   if (!permissionsHydrated) return <p role="status">{t("loading")}</p>;
   if (!user?.permissions.includes("Permissions.Workflows.Request")) return <ErrorBand message={t("forbidden")} />;
-  return <Workspace key={JSON.stringify([user.tenant, user.id])} />;
+  const scope = JSON.stringify([user.tenant, user.id]);
+  return <Workspace key={scope} scope={scope} />;
 }
 
-function Workspace() {
+function Workspace({ scope }: { scope: string }) {
   const { t } = useTranslation("workflows");
   const navigate = useNavigate();
   const paths = useWorkflow<Definition[]>("definitions");
   const rows = useWorkflow<Letter[]>("docs");
   const write = useWorkflowWrite();
-  const [search, setSearch] = useState("");
+  const preference = "docs-overdue:" + scope;
+  const [saved, setSaved] = useState(() => localStorage.getItem(preference) === "1");
+  const [outgoing, setOutgoing] = useState(false);
+  const [filters, setFilters] = useState(() => ({ search: "", unit: "", direction: "", overdue: saved }));
+  const query = new URLSearchParams();
+  if (filters.search) query.set("search", filters.search);
+  if (filters.unit) query.set("unitId", filters.unit);
+  if (filters.direction) query.set("outgoing", filters.direction);
+  if (filters.overdue) query.set("overdueBefore", new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Muscat" }).format(new Date()));
+  const results = useWorkflow<Letter[]>(query.size ? "docs?" + query : "docs");
   const [key] = useState(() => crypto.randomUUID());
   const [replyTo, setReplyTo] = useState("");
   const parent = rows.data?.find(r => r.id === replyTo);
@@ -36,8 +46,8 @@ function Workspace() {
     <Button onClick={() => { void rows.refetch(); void paths.refetch(); }}>{t("productRetry")}</Button></div>;
   if (!rows.data || !paths.data) return <p role="status">{t("loading")}</p>;
   const choices = paths.data.filter(path => path.active && (!parent || path.unitId === parent.request.unitId));
-  const filtered = rows.data.filter(row => [row.request.subject, row.id, row.reference, row.party, row.replyTo, row.due]
-    .join(" ").toLowerCase().includes(search.trim().toLowerCase()));
+  const filtered = results.data ?? [];
+  const units = new Map(choices.map(path => [path.unitId, path.name]));
   return <div className="space-y-5">
     <EntityPageHeader title={t("productName")} icon={workflowIcons.requests} />
     <EntityListCard className="space-y-4 p-4">
@@ -46,14 +56,23 @@ function Workspace() {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         const body = { submissionKey: key, subject: data.get("subject"), versionId: data.get("versionId"),
-          party: data.get("party"), reference: data.get("reference"), due: data.get("due"), replyTo: replyTo || null };
+          classification: data.get("classification"), outgoing: outgoing || !!replyTo,
+          responseRequired: data.has("responseRequired"), party: data.get("party"), reference: data.get("reference"), due: data.get("due"), replyTo: replyTo || null };
         write.mutate({ path: "docs", body }, { onSuccess: id => navigate("/workflows/requests/" + id) });
       }}>
-        <label>{t("productReply")}<select className={selectStyle} value={replyTo} onChange={event => setReplyTo(event.target.value)}>
-          <option value="">{t("productInbound")}</option>
-          {rows.data.filter(r => !r.replyTo && r.request.status === "Approved").map(r =>
-            <option value={r.id} key={r.id}>{r.reference} · {r.request.subject}</option>)}
+        <label>{t("docDirection")}<select className={selectStyle} value={outgoing ? "out" : "in"}
+          onChange={event => { setOutgoing(event.target.value === "out"); setReplyTo(""); }}>
+          <option value="in">{t("productInbound")}</option><option value="out">{t("productOutbound")}</option>
         </select></label>
+        <label>{t("docCategory")}<select className={selectStyle} name="classification">
+          {(["General","Legal","Finance","Operations"] as const).map(key => <option value={key} key={key}>{t(key)}</option>)}
+        </select></label>
+        {outgoing ? <label>{t("productReply")}<select className={selectStyle} value={replyTo} onChange={event => setReplyTo(event.target.value)}>
+          <option value="">{t("productPick")}</option>
+          {rows.data.filter(r => !r.outgoing && !r.closed && r.request.status === "Approved").map(r =>
+            <option value={r.id} key={r.id}>{r.reference} · {r.request.subject}</option>)}
+        </select></label> : <label className="flex items-center gap-2">
+          <input type="checkbox" name="responseRequired" />{t("docRequired")}</label>}
         <label>{t("productParty")}<Input name="party" required dir="auto" maxLength={120} /></label>
         <label>{t("productReference")}<Input name="reference" required dir="auto" maxLength={80} /></label>
         <label>{t("productDue")}<Input name="due" type="date" required /></label>
@@ -70,10 +89,29 @@ function Workspace() {
       </form>
     </EntityListCard>
     <EntityListCard className="space-y-3 p-4">
-      <h2 className="font-medium">{t("productScope")}</h2>
-      <label className="block">{t("productFilter")}<Input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      {!filtered.length && <p role="status">{t("empty")}</p>}
-      {filtered.map(row => <Link className="block space-y-1 border-t py-3" key={row.id} to={"/workflows/requests/" + row.request.id}>
+      <h2 className="font-medium">{t("docResults")}</h2>
+      <form className="grid gap-3 sm:grid-cols-2" role="search" onSubmit={event => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        setFilters({ search: String(data.get("search")).trim(), unit: String(data.get("unit")),
+          direction: String(data.get("direction")), overdue: data.has("overdue") });
+        if (data.has("save") && data.has("overdue")) localStorage.setItem(preference, "1");
+        else localStorage.removeItem(preference);
+        setSaved(data.has("save") && data.has("overdue"));
+      }}>
+        <label>{t("docSearch")}<Input type="search" name="search" dir="auto" maxLength={240} /></label>
+        <label>{t("docUnit")}<select className={selectStyle} name="unit"><option value="">{t("docAll")}</option>
+          {[...units].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+        <label>{t("docDirection")}<select className={selectStyle} name="direction"><option value="">{t("docAll")}</option>
+          <option value="false">{t("productInbound")}</option><option value="true">{t("productOutbound")}</option></select></label>
+        <div className="flex flex-wrap items-center gap-3">
+          <label><input name="overdue" type="checkbox" defaultChecked={saved} /> {t("productOverdue")}</label>
+          <label><input name="save" type="checkbox" defaultChecked={saved} /> {t("docSaved")}</label>
+        </div>
+        <Button disabled={results.isFetching}>{t("docSearch")}</Button>
+      </form>
+      {results.error ? <ErrorBand message={describe(results.error)} /> : results.isPending ? <p role="status">{t("loading")}</p> : !filtered.length && <p role="status">{t("empty")}</p>}
+      {filtered.map(row => <Link className="block space-y-1 border-t py-3 [overflow-wrap:anywhere]" key={row.id} to={"/workflows/requests/" + row.request.id}>
         <div className="flex flex-wrap justify-between gap-2"><strong><bdi>{row.request.subject}</bdi></strong><span>{t(row.request.status)}</span></div>
         <DocsSummary row={row} />
       </Link>)}
