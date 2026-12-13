@@ -180,3 +180,15 @@ python3 scripts/benchmark-ocr.py "$font" "$font" --forms
 For a direct comparison with the earlier Noto Naskh Arabic fixture, the original command with NotoNaskhArabic-Regular.ttf from Ubuntu fonts-noto-core 20201225-2 as the first font and DejaVuSans.ttf as the second recovered **95/100** at 2941cad. Zero-based misses were 9, 19, 54, 64, 99. The earlier Noto run above recorded 90/100 on a different host.
 
 With DejaVu Sans for both languages, zero-based misses at 2941cad were 4, 14, 16, 59, 61, 94 on the original layout and 16, 26, 54, 64, 79, 84, 87 on forms. Four single-thread Tesseract calls per page now replace one to three. Arabic recognition of compacted text bands supplements the full page. Exact duplicate lines are discarded. Alternative text may introduce false positives and needs operator review. These generated rasters measure phrase recovery. They do not establish accuracy on production correspondence or the full PDF-to-search chain for 100 files. The separate authenticated record tests check version-bound indexing and denial to unauthorized users.
+
+## Theme lifetime review · 69286b3
+
+Rapid navigation in the related Flow application exposed two tenant-theme HTTP 500 responses while a pooled connection was still opening. Inspection found that the shared theme loader held a request-scoped context. A cache fill can continue after the initiating request disconnects. Tenant and default theme lookups now resolve an independent context per fill. Tenant-store queries without cancellation support finish before their scope is disposed. Cancellation is observed on both sides of that await.
+
+At 69286b33fff101d37e505851579afa1aac6c13e7, dotnet build -c Release --no-restore -warnaserror -m:2 produced zero warnings and errors. The API binary contained the tested revision. Release test counts were Workflows.Tests 9 · Architecture.Tests 64 · Integration.Tests 37. Parsed the TRX files and required all selected tests to pass. HTTP and integration selection by class was WorkflowTests 9, PermissionCacheInvalidationTests 5, TenantHeaderOverrideTests 8, TenantThemeTests 12, TenantThemeCacheTests 1, SessionTenantIsolationTests 2. SharedThemeFillCompletesAfterRequestScopeDisposal delays both factories until the request has been disposed, then checks that both complete. Existing invalidation and tenant-header checks ran in the same selection.
+
+Reproduction filter for Integration.Tests with dotnet test -c Release --no-build
+
+    --filter "FullyQualifiedName~WorkflowTests.Docs_|FullyQualifiedName~TenantThemeCacheTests|FullyQualifiedName~TenantThemeTests|FullyQualifiedName~TenantHeaderOverrideTests|FullyQualifiedName~PermissionCacheInvalidationTests|FullyQualifiedName~SessionTenantIsolationTests"
+
+These results supersede prior checks for this cache path only. They do not replace clean-system installation, independent-host recovery, assistive technology or required hosted checks.

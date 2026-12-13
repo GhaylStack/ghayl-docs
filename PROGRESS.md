@@ -30,3 +30,7 @@ Six P0 and four P1 criteria have local evidence. DOC-10 needs clean hosts and in
 ## Earlier Windows checkpoint · 30ce15e
 
 Release build, 9/9 unit, 64/64 architecture, 5/5 product HTTP and 106/106 additional HTTP tests passed. Chromium mocked suite, 12 passed. Connected login passed in both languages. See [test evidence](docs/TEST-EVIDENCE.md). Resume with clean Windows startup, data-preserving recovery, paired off-host recovery and remaining scope scenarios. Keep the draft open.
+
+## Theme lifetime review · 69286b3
+
+Workflows.Tests 9 · Architecture.Tests 64 · Integration.Tests 37. Verified both theme loaders after request disposal and checked tenant boundaries. See [test evidence](docs/TEST-EVIDENCE.md) for reproduction. Keep the remaining operational gates open.
