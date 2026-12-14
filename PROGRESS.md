@@ -54,3 +54,8 @@ The local extraction command checks for missing page images and empty per-page r
 ### Local extension verification · 2026-12-14
 
 Source [9530152daa](https://github.com/GhaylStack/ghayl-docs/commit/9530152daa9c51d0b97c8bc86c3941430a0fe927). Architecture.Tests 64/64, Integration.Tests 12/12, Workflows.Tests 11/11. Windows Release, isolated PostgreSQL and RustFS, no skipped cases. [Case names, finish times and SHA-256 of the local TRX logs](docs/extension-tests.json). Local evidence does not certify CI, an off-host recovery or a clean machine. The HTTP suite checked stale revisions, concurrent duplicate holds, blocked export while one of two holds remains, scoped manager rights, closure trigger, early recommendation refusal, and SHA-256 manifest readback. No production schedule is presumed and no deletion is executed.
+
+
+### Explicit records decisions · 14 December 2026
+
+Dashboard 3b9f9b0 passed the production build, targeted ESLint and all 24 Chromium workflow cases in Windows preview, including four Arabic and English declaration and legal hold regressions. Playwright report SHA-256 97479017b31f8afe8aac3d95a0d4177a7c87d61bea0e08774d0af0ed2820f60e. Enter inside a text or number field sent no governance action. Activating the chosen button with the keyboard selected the correct second hold or declaration. These cases intercept the API. The separate live HTTP suite used 9530152, unchanged on the server since that run.
