@@ -12,7 +12,7 @@
   "unit_project": "Workflows.Tests",
   "e2e_test": "tests/workflows/docs.spec.ts",
   "integration_filter": "FullyQualifiedName~WorkflowTests.Docs_",
-  "stage": "development-preview",
+  "stage": "released",
   "execution": {
     "model": "gpt-6.3-astra",
     "reasoning_effort": "medium",
