@@ -30,11 +30,18 @@
 
 ## استكشف غيل دوكس
 
-[![غيل دوكس · الوثائق والمراسلات](site/showcase/ar.webp)](https://ghaylstack.github.io/ghayl-docs/#tour)
+<p align="center">
+  <a href="https://ghaylstack.github.io/ghayl-docs/#tour">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="site/showcase/desktop-ar-dark.png">
+      <img src="site/showcase/desktop-ar-light.png" width="100%" alt="غيل دوكس · الوثائق والمراسلات">
+    </picture>
+  </a>
+</p>
 
 <p align="center" dir="rtl">
-  <a href="site/showcase/en.webp">English</a> ·
-  <a href="site/showcase/ar.webp">العربية</a> ·
+  <a href="site/showcase/desktop-en-light.png">English</a> ·
+  <a href="site/showcase/desktop-ar-light.png">العربية</a> ·
   <a href="docs/ar/architecture.md">بنية النظام</a>
 </p>
 
