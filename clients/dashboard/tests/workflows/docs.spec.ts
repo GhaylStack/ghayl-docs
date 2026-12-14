@@ -113,6 +113,83 @@ for (const [language, title] of [["ar-OM", "سجل المراسلات"], ["en-US
 }
 }
 
+for (const locale of ["ar-OM", "en-US"]) {
+  test("Code 39 lookup is exact, fresh and independent of saved filters in " + locale, async ({ page }) => {
+    const ar = locale === "ar-OM";
+    await page.setViewportSize({ width: 360, height: 812 });
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path]);
+    await mockJsonResponse(page, "**/api/v1/workflows/units*", [path]);
+    const modern = "IN-003-2032-000017", legacy = "OUT-2031-000017";
+    const scans: string[] = [];
+    let denied = false;
+    await page.route("**/api/v1/workflows/docs*", async route => {
+      const params = new URL(route.request().url()).searchParams;
+      const number = params.get("search");
+      if (!number) return route.fulfill({ json: [] });
+      scans.push(params.toString());
+      if (denied) return route.fulfill({ status: 403, json: { title: "Sensitive details" } });
+      return route.fulfill({ json: number === modern || number === legacy ? [{ number, request: { id } }]
+        : number.endsWith("8") ? [] : [{ number: modern, request: { id } }] });
+    });
+    await page.goto("/docs?culture=" + locale);
+    const search = page.getByRole("search");
+    await search.locator("[name=unit]").selectOption(id);
+    await search.locator("[name=direction]").selectOption("true");
+    await search.locator("[name=overdue]").check();
+    await search.locator("[name=save]").check();
+    const filtered = page.waitForResponse(r => new URL(r.url()).searchParams.has("overdueBefore"));
+    await search.getByRole("button").press("Enter");
+    await filtered;
+    const preference = () => page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.startsWith("docs-overdue:")));
+    const before = await preference();
+    expect(before).toHaveLength(1);
+    const form = page.getByRole("form", { name: /Code 39/ });
+    const input = form.getByRole("textbox");
+    const result = page.getByRole("link", { name: ar ? /فتح المراسلة/ : /Open letter/ });
+    const submit = async (value: string) => {
+      await input.fill(value);
+      await input.press("Enter");
+    };
+    for (const invalid of ["000017", "IN-003-2032-1", "text " + modern, modern + "?other=1"]) {
+      await submit(invalid);
+      await expect(input).toHaveAttribute("aria-invalid", "true");
+    }
+    expect(scans).toEqual([]);
+    await submit(ar ? "IN-٠٠٣-٢٠٣٢-٠٠٠٠١٧" : modern);
+    await expect(result).toContainText(modern);
+    await expect(result).toHaveAttribute("href", "/workflows/requests/" + id);
+    await submit(legacy);
+    await expect(result).toContainText(legacy);
+    expect(scans).toEqual(["search=" + modern, "search=" + legacy]);
+    const missing = page.getByText(ar ? /لا توجد مراسلة متاحة/ : /No accessible letter/);
+    await submit("IN-2031-000018");
+    await expect(missing).toBeVisible();
+    await expect(result).toHaveCount(0);
+    await submit("IN-2031-000019");
+    await expect.poll(() => scans.length).toBe(4);
+    await expect(missing).toBeVisible();
+    await submit(modern);
+    await expect(result).toContainText(modern);
+    denied = true;
+    await input.press("Enter");
+    await expect(missing).toBeVisible();
+    await expect(result).toHaveCount(0);
+    await expect(page.getByText("Sensitive details")).toHaveCount(0);
+    await form.locator("[type=reset]").press("Enter");
+    await expect(input).toHaveValue("");
+    await expect(input).toBeFocused();
+    await expect(missing).toHaveCount(0);
+    expect(await preference()).toEqual(before);
+    await expect(search.locator("[name=unit]")).toHaveValue(id);
+    await expect(search.locator("[name=direction]")).toHaveValue("true");
+    await expect(search.locator("[name=overdue]")).toBeChecked();
+    await expect(search.locator("[name=save]")).toBeChecked();
+  });
+}
+
 test.describe("Printed register and saved search", () => {
   test.use({ deviceScaleFactor: 4 });
 

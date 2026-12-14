@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Definition } from "@/api/workflows";
@@ -8,10 +9,72 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { workflowIcons } from "@/components/workflow-icons";
 import { describe } from "@/lib/list-helpers";
+import { apiFetch, ApiRequestError } from "@/lib/api-client";
 import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 import { DocsSummary, type Letter } from "./details";
 
 const selectStyle = "block w-full rounded-md border bg-background p-2 text-foreground";
+
+// Match RegisterText.NumberPattern before calling the endpoint. Other terms
+// would trigger full-text search across subjects and OCR.
+function LabelLookup() {
+  const { t } = useTranslation("workflows");
+  const field = useRef<HTMLInputElement>(null);
+  const [invalid, setInvalid] = useState(false);
+  const lookup = useMutation({
+    retry: false,
+    gcTime: 0,
+    mutationFn: async (number: string) => {
+      try {
+        const rows = await apiFetch<Letter[]>("/api/v1/workflows/docs?search=" + encodeURIComponent(number),
+          { cache: "no-store" });
+        return rows.length === 1 && rows[0].number === number ? rows[0].request.id : null;
+      } catch (error) {
+        if (error instanceof ApiRequestError && (error.status === 403 || error.status === 404)) return null;
+        throw error;
+      }
+    },
+  });
+  function clearResult() {
+    setInvalid(false);
+    lookup.reset();
+  }
+  return <EntityListCard className="space-y-2 p-4">
+    <h2 id="doc-label-heading" className="font-medium">{t("scanTitle")}</h2>
+    <p id="doc-label-help" className="text-sm text-muted-foreground">{t("scanHelp")}</p>
+    <form aria-labelledby="doc-label-heading" className="flex flex-wrap items-end gap-2"
+      onReset={() => { clearResult(); field.current?.focus(); }}
+      onSubmit={event => {
+        event.preventDefault();
+        if (lookup.isPending) return;
+        const number = (field.current?.value ?? "").trim().toUpperCase()
+          .replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15));
+        if (number.length > 240 || !/^(IN|OUT)-(?:[0-9]{3,}-)?[0-9]{4}-[0-9]{6,}$/.test(number)) {
+          lookup.reset();
+          setInvalid(true);
+          field.current?.focus();
+          return;
+        }
+        setInvalid(false);
+        lookup.mutate(number);
+      }}>
+      <label className="min-w-0 flex-auto">{t("docNumber")}
+        <Input ref={field} dir="ltr" autoComplete="off" spellCheck={false} placeholder="IN-003-2032-000017"
+          aria-invalid={invalid} aria-describedby="doc-label-help" onChange={clearResult} />
+      </label>
+      <Button type="submit" disabled={lookup.isPending}>{t("scanFind")}</Button>
+      <Button type="reset" variant="outline">{t("scanClear")}</Button>
+    </form>
+    {invalid && <p role="alert">{t("scanInvalid")}</p>}
+    {lookup.isError && <p role="alert">{t("scanFailed")}</p>}
+    <div role="status" aria-atomic="true" className="[overflow-wrap:anywhere]">
+      {lookup.isPending && t("loading")}
+      {lookup.isSuccess && (lookup.data ?
+        <Link className="underline" to={"/workflows/requests/" + lookup.data}>{t("scanOpen")} <bdi>{lookup.variables}</bdi></Link>
+        : t("scanMissing"))}
+    </div>
+  </EntityListCard>;
+}
 
 export function DocsPage() {
   const { user, permissionsHydrated } = useAuth();
@@ -51,6 +114,7 @@ function Workspace({ scope }: { scope: string }) {
 
   return <div className="space-y-5">
     <EntityPageHeader title={t("productName")} icon={workflowIcons.requests} />
+    <LabelLookup />
     <EntityListCard className="space-y-4 p-4">
       <p className="text-sm text-muted-foreground">{t("productHelp")}</p>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {
