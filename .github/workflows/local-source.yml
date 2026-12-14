@@ -1,0 +1,23 @@
+name: Isolated source verification
+on:
+  push:
+    branches: [codex/docs-release]
+    paths: [.github/workflows/local-source.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    name: Repository validation on disposable Linux
+    if: github.repository == 'GhaylStack/ghayl-docs' && github.event_name == 'push' && github.ref == 'refs/heads/codex/docs-release'
+    runs-on: [self-hosted, linux, x64, ghayl-docs-disposable-source]
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate checked-out repository and test selection
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -s .ghayl-foundation.json
+          python3 scripts/validate-repository.py
+          python3 .github/scripts/check-product.py
