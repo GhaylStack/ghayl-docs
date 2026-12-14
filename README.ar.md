@@ -2,18 +2,19 @@
   <a href="https://ghaylstack.github.io/ghayl-docs/"><img src="branding/showcase/cover-ar.svg" width="100%" alt="غيل دوكس — الوثائق والمراسلات"></a>
 </p>
 
-<p align="center" dir="rtl"><strong>تتبّع الرد حتى أصل المراسلة الواردة.</strong><br>
-يربط موظف السجل مسودة صادرة بمراسلة معتمدة في الوحدة نفسها ويراجع سجل المرفقات.</p>
+<p align="center" dir="rtl"><strong>اربط كل ردّ بخطابه الأصلي.</strong><br>
+سجّل الوارد والصادر مع مراجع المراسلات ونسخ المرفقات. يستطيع الموظف الذي يستلم المعاملة تتبّع ما أُرسل وما بقي للردّ دون البحث في صناديق بريد متفرقة.</p>
 
 <p align="center" dir="rtl">
-  <a href="https://ghaylstack.github.io/ghayl-docs/#example"><strong>جرّب غيل دوكس الآن ←</strong></a> ·
-  <a href="https://github.com/GhaylStack/ghayl-docs/archive/refs/heads/preview.zip"><strong>نزّل المصدر ZIP</strong></a> ·
-  <a href="https://ghaylstack.github.io/ghayl-docs/docs/ar/quickstart/"><strong>شغّل التطبيق محليًا ←</strong></a>
+  <a href="https://ghaylstack.github.io/ghayl-docs/#case"><strong>جرّب المثال ←</strong></a> ·
+  <a href="https://github.com/GhaylStack/ghayl-docs/releases/download/source-2026.12/ghayl-docs-2026.12-source.zip"><strong>نزّل المصدر ZIP</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-docs/#start"><strong>شغّل التطبيق محليًا ←</strong></a>
+  · <a href="https://github.com/GhaylStack/ghayl-docs/releases/download/source-2026.12/ghayl-docs-2026.12-source.zip.sha256">SHA-256</a>
 </p>
 
 <p align="center" dir="rtl">
   <a href="https://ghaylstack.github.io/ghayl-docs/#modules">المميزات</a> ·
-  <a href="https://ghaylstack.github.io/ghayl-docs/#case">جرّب قرارًا</a> ·
+  <a href="https://ghaylstack.github.io/ghayl-docs/#records">بيانات المثال</a> ·
   <a href="https://ghaylstack.github.io/ghayl-docs/#architecture">بنية النظام</a> ·
   <a href="https://ghaylstack.github.io/ghayl-docs/docs/ar/">دليل المطوّر</a> ·
   <a href="START-HERE.md">التجربة دون اتصال</a>
@@ -41,7 +42,9 @@
 
 ### جرّب التطبيق في المتصفّح
 
-[افتح المثال](https://ghaylstack.github.io/ghayl-docs/). اترك إحالة بانتظار إقرار الاستلام وتحقّق من إمكانية إغلاق المراسلة، ثم أقرّ الاستلام وقارن النتيجة. استخدم زر الإعادة للبدء من جديد. تعمل التجربة ببيانات افتراضية دون حساب.
+**[مراسلات مناقصة](https://ghaylstack.github.io/ghayl-docs/#case)** · ورد طلب توضيح لمناقصة، ثم عدّل الفريق جدول الكميات. انتقل بين الخطاب ونسختي الملحق ومسودة الرد لتحدّد المستند المرتبط بالمراسلة.
+
+[تمرين إضافي](https://ghaylstack.github.io/ghayl-docs/#example). اترك إحالة بانتظار إقرار الاستلام وتحقّق من إمكانية إغلاق المراسلة، ثم أقرّ الاستلام وقارن النتيجة. استخدم زر الإعادة للبدء من جديد. تعمل التجربة ببيانات افتراضية دون حساب.
 
 ### أول مهمة بعد التشغيل المحلي
 
@@ -77,9 +80,11 @@
 
 ### 1. جهّز بيئة العمل
 
-فكّ [ملف المصدر](https://github.com/GhaylStack/ghayl-docs/archive/refs/heads/preview.zip) في مسار قصير. افتح `site/index.html` لتجربة المثال دون اتصال. لتشغيل التطبيق كاملًا استخدم بيئة تطوير معزولة. ثبّت حزمة تطوير ‎.NET بالإصدار 11.0.101 وNode.js بالإصدار 26.14.0 وشغّل Docker بحاويات لينكس.
+نزّل [مصدر 2026.12](https://github.com/GhaylStack/ghayl-docs/releases/download/source-2026.12/ghayl-docs-2026.12-source.zip) و[ملف التحقق](https://github.com/GhaylStack/ghayl-docs/releases/download/source-2026.12/ghayl-docs-2026.12-source.zip.sha256). قارن بصمة الملف قبل فكّه وفق [خطوات البدء](START-HERE.md).
 
-شغّل Docker أولًا. احتفظ بنسخة احتياطية من البيانات الدائمة والمفاتيح قبل الترقية.
+فكّ ملف المصدر في مسار قصير. افتح `site/index.html` لتجربة المثال دون اتصال. لتشغيل التطبيق كاملًا استخدم بيئة تطوير معزولة. ثبّت حزمة تطوير ‎.NET بالإصدار 11.0.101 وNode.js بالإصدار 26.14.0 وشغّل Docker بحاويات لينكس. يعكس الدليل المضمّن في الملف نسخة الإصدار. يتوفّر [المثال الأحدث](https://ghaylstack.github.io/ghayl-docs/#case) على الموقع.
+
+شغّل Docker أولًا. قبل الترقية، احتفظ بنسخة احتياطية من البيانات الدائمة والمفاتيح وراجع [تعليمات ملكية قاعدة البيانات](deploy/docker/README.md).
 
 ### 2. افحص نسخة المصدر وشغّلها
 
@@ -103,7 +108,11 @@ if ($LASTEXITCODE) { throw "Preflight" }
 
 ## جودة الإصدار والتحقق
 
-[GitHub Actions](https://github.com/GhaylStack/ghayl-docs/actions) · [معايير القبول](docs/ACCEPTANCE.md) · [أدلة الاختبار](docs/TEST-EVIDENCE.md) · [قائمة الإصدار](RELEASE-CHECKLIST.md)
+اجتاز [إصدار المصدر 2026.12](https://github.com/GhaylStack/ghayl-docs/releases/tag/source-2026.12) سبعة فحوص معزولة، منها صلاحيات قاعدة البيانات والكتابة بعد الاستعادة. لم تشمل الفحوص تكاملات موقعك أو الأجهزة الميدانية أو بيئة الإنتاج.
+
+[اختبارات التطبيق](https://github.com/GhaylStack/ghayl-docs/actions/runs/49370775754) · [النشر والاستعادة](https://github.com/GhaylStack/ghayl-docs/actions/runs/49370775967)
+
+[GitHub Actions](https://github.com/GhaylStack/ghayl-docs/actions) · [معايير القبول](docs/ACCEPTANCE.md) · [سجل الاختبارات السابق](docs/TEST-EVIDENCE.md) · [قائمة الإصدار](RELEASE-CHECKLIST.md)
 
 قبل النشر، راجع [القيود المعروفة](KNOWN-LIMITATIONS.md) و[دليل النشر الآمن](docs/DEPLOY-HTTPS.md). تحقّق من إعدادات الأسرار والنسخ الاحتياطي والاستعادة في بيئة التشغيل المستهدفة.
 
@@ -119,7 +128,7 @@ if ($LASTEXITCODE) { throw "Preflight" }
 
 لبناء الدليل المحلي استخدم `npm ci --ignore-scripts` ثم `npm run docs:build`. افتح `site/index.html`.
 
-[دراسة المنافسين](docs/research/competitors.md) · [حالة التحقق](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
+[دراسة المنافسين](docs/research/competitors.md) · [سجل الاختبارات السابق](docs/TEST-EVIDENCE.md) · [GhaylStack 1.1.0](https://github.com/GhaylStack/ghaylstack/tree/8de49efb83121816f5842628946ce6a6096fc94b)
 
 [رخصة MIT](LICENSE) · [NOTICE](NOTICE) · [إشعارات الأطراف الأخرى](THIRD-PARTY-NOTICES.md)
 
