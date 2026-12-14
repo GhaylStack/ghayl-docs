@@ -10,6 +10,13 @@ Open `/docs` as a requester with `Permissions.Workflows.Request` in the responsi
 4. After incoming approval, select Outgoing and choose the parent in Reply to. Search first to find older records. The parent must be approved, open, readable and in the same unit. Registration sends nothing externally.
 5. On an approved record, the requester can refer it to another active requester in that unit by user UUID. The current recipient acknowledges receipt. Reassignment replaces referral access. To close, supply a reason. A pending acknowledgment or missing approved reply for a required response prevents closure. Closure does not destroy files.
 
+## Prepare a reply from search results
+
+1. Find an open, approved incoming letter in the register. Choose **Prepare reply** under it. Keyboard focus moves to **Reply to** and the direction becomes outgoing. The existing subject and correspondent remain in the form. Review them before saving.
+2. Check the original number, subject and due day. The form offers active paths from the original unit, including when the letter came from an older search result. Pick a path and enter the outgoing reference and due day. Preparing the reply creates no record until you save.
+3. If another search removes the original from both the results and the recent list, saving stops. Find it again, select another eligible letter or clear **Reply to** for an independent outgoing letter. If the original has closed or your access changed, reload and confirm its status with the responsible unit.
+4. After saving, open the outgoing draft. Confirm its own register number and the original number and deadline. Attach the reply PDF and submit for approval. A required response must be approved before closing the original.
+
 ## Search and local OCR
 
 Search by number, letter UUID, parent UUID, subject, correspondent, reference, classification or indexed text. Digits and optional Arabic vowel marks are normalized for matching. Results include the latest 100 authorized matches from your records and referrals. Overdue uses the Muscat calendar. Remembering the overdue filter stores a flag for this account and tenant in this browser.

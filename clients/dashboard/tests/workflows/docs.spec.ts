@@ -114,6 +114,58 @@ for (const [language, title] of [["ar-OM", "سجل المراسلات"], ["en-US
 }
 
 for (const locale of ["ar-OM", "en-US"]) {
+  test("Reply to an older search result keeps the original unit and guards a lost selection " + locale, async ({ page }) => {
+    const ar = locale === "ar-OM";
+    await page.setViewportSize({ width: 360, height: 812 });
+    await seedAuthedSession(page, TEST_USER);
+    await installShellMocks(page);
+    await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.Request"]);
+    await mockJsonResponse(page, "**/api/v1/workflows/definitions", [path,
+      { ...path, id: "other-path", unitId: "other-unit", name: "Other unit" }]);
+    await mockJsonResponse(page, "**/api/v1/workflows/units*", []);
+    const row = { id: "letter", number: "IN-2025-000021", classification: "Legal", reference: "21",
+      party: "Office", due: "2025-01-01", outgoing: false, closed: false,
+      request: { id, status: "Approved", subject: "Older letter", unitId: id } };
+    await page.route("**/api/v1/workflows/docs*", route => {
+      if (route.request().method() === "POST") return route.fulfill({ status: 409, json: {} });
+      const match = new URL(route.request().url()).searchParams.get("search") === "21";
+      return route.fulfill({ json: match ? [row, { ...row, id: "closed", closed: true },
+        { ...row, id: "outgoing", outgoing: true }] : [] });
+    });
+    await page.goto("/docs?culture=" + locale);
+    const search = page.getByRole("searchbox");
+    await page.locator("input[name=subject]").fill("Existing subject");
+    await search.fill("21");
+    await search.press("Enter");
+    const reply = page.getByRole("button", { name: ar ? /إعداد رد/ : /Prepare reply/ });
+    await expect(reply).toHaveCount(1);
+    await reply.press("Enter");
+    const parent = page.locator("select").filter({ has: page.locator("option[value=letter]") });
+    await expect(parent).toBeFocused();
+    await expect(parent).toHaveValue(row.id);
+    await expect(page.locator("input[name=subject]")).toHaveValue("Existing subject");
+    const paths = page.locator("select[name=versionId]");
+    await expect(paths.locator("option")).toHaveCount(2);
+    await expect(paths.locator("option[value=other-path]")).toHaveCount(0);
+    await search.fill("missing");
+    await search.press("Enter");
+    await expect(page.getByText(ar ? /ابحث مجددًا/ : /Find the original letter/)).toBeVisible();
+    await expect(paths.locator("option")).toHaveCount(1);
+    const save = page.locator("form").filter({ has: paths }).getByRole("button");
+    await expect(save).toBeDisabled();
+    await search.fill("21");
+    await search.press("Enter");
+    await expect(parent).toHaveValue(row.id);
+    await paths.selectOption(id);
+    await page.locator("input[name=party]").fill("Office");
+    await page.locator("input[name=reference]").fill("R21");
+    await page.locator("input[name=due]").fill("2030-10-01");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const sent = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/workflows/docs"));
+    await save.press("Enter");
+    expect((await sent).postDataJSON()).toMatchObject({ versionId: id, outgoing: true, replyTo: row.id });
+  });
+
   test("Code 39 lookup is exact, fresh and independent of saved filters in " + locale, async ({ page }) => {
     const ar = locale === "ar-OM";
     await page.setViewportSize({ width: 360, height: 812 });

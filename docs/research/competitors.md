@@ -1,5 +1,11 @@
 # Ghayl Docs | سجل المراسلات
 
+## Replies from search · 14 December 2026
+
+[Oracle Aconex mail dimensions](https://docs.oracle.com/cd/F49731_01/English/user/subarea_ref/98650.htm) document a unique mail number, status and response requirement. In Ghayl, preparing a reply from an older search result keeps the incoming number and deadline visible and restricts path selection to its unit. A missing parent blocks saving until the user resolves the selection. Documentation review only.
+
+تعرض وثائق Aconex رقمًا مستقلًا للمراسلة وحالتها ووجوب الرد. في غيل يبقى رقم الوارد وموعده ظاهرين عند إعداد رد من نتائج البحث وتقتصر المسارات على وحدته. يتوقف الحفظ عند غياب الأصل حتى تُراجع المراسلة المختارة. اقتصرت المقارنة على الوثائق.
+
 ## Product decision
 
 Registry clerks need to register an incoming letter once, assign a response deadline and later prove which outgoing reply addressed it. Department staff need a scoped queue. Records officers need preserved originals and traceable corrections. Make correspondence the first complete journey, with archival governance added under an approved policy.

@@ -14,6 +14,7 @@ import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 import { DocsSummary, type Letter } from "./details";
 
 const selectStyle = "block w-full rounded-md border bg-background p-2 text-foreground";
+const canReply = (row: Letter) => !row.outgoing && !row.closed && row.request.status === "Approved";
 
 // Match RegisterText.NumberPattern before calling the endpoint. Other terms
 // would trigger full-text search across subjects and OCR.
@@ -104,13 +105,18 @@ function Workspace({ scope }: { scope: string }) {
   const results = useWorkflow<Letter[]>(query.size ? "docs?" + query : "docs");
   const [key] = useState(() => crypto.randomUUID());
   const [replyTo, setReplyTo] = useState("");
-  const parent = rows.data?.find(r => r.id === replyTo);
+  const replyField = useRef<HTMLSelectElement>(null);
   const error = rows.error || paths.error;
   if (error) return <div><ErrorBand message={describe(error)} />
     <Button onClick={() => { void rows.refetch(); void paths.refetch(); }}>{t("productRetry")}</Button></div>;
   if (!rows.data || !paths.data) return <p role="status">{t("loading")}</p>;
-  const choices = paths.data.filter(path => path.active && (!parent || path.unitId === parent.request.unitId));
-  const filtered = results.data ?? [];
+  const filtered = results.error ? [] : results.data ?? [];
+  const letters = new Map([...rows.data, ...filtered].map(row => [row.id, row]));
+  const parents = [...letters.values()].filter(canReply);
+  const parent = parents.find(row => row.id === replyTo);
+  // A changed search may remove a selected letter. Never silently send an unlinked reply.
+  const unavailable = !!replyTo && !parent;
+  const choices = paths.data.filter(path => path.active && (!replyTo || path.unitId === parent?.request.unitId));
 
   return <div className="space-y-5">
     <EntityPageHeader title={t("productName")} icon={workflowIcons.requests} />
@@ -119,6 +125,7 @@ function Workspace({ scope }: { scope: string }) {
       <p className="text-sm text-muted-foreground">{t("productHelp")}</p>
       <form className="grid gap-4 sm:grid-cols-2" onSubmit={event => {
         event.preventDefault();
+        if (unavailable || write.isPending) return;
         const data = new FormData(event.currentTarget);
         const body = { submissionKey: key, subject: data.get("subject"), versionId: data.get("versionId"),
           classification: data.get("classification"), outgoing: outgoing || !!replyTo,
@@ -132,24 +139,26 @@ function Workspace({ scope }: { scope: string }) {
         <label>{t("docCategory")}<select className={selectStyle} name="classification">
           {(["General","Legal","Finance","Operations"] as const).map(key => <option value={key} key={key}>{t(key)}</option>)}
         </select></label>
-        {outgoing ? <label>{t("productReply")}<select className={selectStyle} value={replyTo} onChange={event => setReplyTo(event.target.value)}>
+        {outgoing ? <label className="min-w-0">{t("productReply")}<select className={selectStyle} ref={replyField} value={replyTo}
+          onChange={event => setReplyTo(event.target.value)}>
           <option value="">{t("productPick")}</option>
-          {Array.from(new Map([...rows.data, ...filtered].map(r => [r.id, r])).values()).filter(r => !r.outgoing && !r.closed && r.request.status === "Approved").map(r =>
-            <option value={r.id} key={r.id}>{r.reference} · {r.request.subject}</option>)}
+          {unavailable && <option value={replyTo} disabled>{t("replyUnavailable")}</option>}
+          {parents.map(r => <option value={r.id} key={r.id}>{r.number} · {r.reference} · {r.request.subject}</option>)}
         </select></label> : <label className="flex items-center gap-2">
           <input type="checkbox" name="responseRequired" />{t("docRequired")}</label>}
         <label>{t("productParty")}<Input name="party" required dir="auto" maxLength={120} /></label>
         <label>{t("productReference")}<Input name="reference" required dir="auto" maxLength={80} /></label>
         <label>{t("productDue")}<Input name="due" type="date" required /></label>
         <label>{t("subject")}<Input name="subject" required dir="auto" maxLength={240} /></label>
-        <label>{t("definitions")}<select className={selectStyle} name="versionId" required defaultValue="">
+        <label>{t("definitions")}<select key={replyTo} className={selectStyle} name="versionId" required defaultValue="">
           <option value="">{t("productPick")}</option>
           {choices.map(path => <option key={path.id} value={path.id}>{path.name} · {path.version}</option>)}
         </select></label>
         <div className="space-y-2 sm:col-span-2">
-          {!choices.length && <p role="status">{t("productNoPath")}</p>}
+          {parent && <p role="status" className="[overflow-wrap:anywhere]">{t("productReply")} <bdi>{parent.number}</bdi> · <bdi>{parent.request.subject}</bdi> · {t("productDue")} <time dir="ltr" dateTime={parent.due}>{parent.due}</time></p>}
+          {unavailable ? <p role="alert">{t("replyHelp")}</p> : !choices.length && <p role="status">{t("productNoPath")}</p>}
           {write.error && <ErrorBand message={describe(write.error)} />}
-          <Button disabled={write.isPending || !choices.length}>{t("productSave")}</Button>
+          <Button disabled={write.isPending || unavailable || !choices.length}>{t("productSave")}</Button>
         </div>
       </form>
     </EntityListCard>
@@ -176,10 +185,18 @@ function Workspace({ scope }: { scope: string }) {
         <Button disabled={results.isFetching}>{t("docSearch")}</Button>
       </form>
       {results.error ? <ErrorBand message={describe(results.error)} /> : results.isPending ? <p role="status">{t("loading")}</p> : !filtered.length && <p role="status">{t("empty")}</p>}
-      {filtered.map(row => <Link className="block space-y-1 border-t py-3 [overflow-wrap:anywhere]" key={row.id} to={"/workflows/requests/" + row.request.id}>
-        <div className="flex flex-wrap justify-between gap-2"><strong><bdi>{row.request.subject}</bdi></strong><span>{t(row.request.status)}</span></div>
-        <DocsSummary row={row} />
-      </Link>)}
+      {filtered.map(row => <div className="space-y-2 border-t py-3 [overflow-wrap:anywhere]" key={row.id}>
+        <Link className="block space-y-1" to={"/workflows/requests/" + row.request.id}>
+          <div className="flex flex-wrap justify-between gap-2"><strong><bdi>{row.request.subject}</bdi></strong><span>{t(row.request.status)}</span></div>
+          <DocsSummary row={row} />
+        </Link>
+        {canReply(row) && <Button type="button" variant="outline" disabled={write.isPending}
+          aria-label={t("replyStart") + " " + row.number} onClick={() => {
+            setOutgoing(true);
+            setReplyTo(row.id);
+            requestAnimationFrame(() => replyField.current?.focus());
+          }}>{t("replyStart")}</Button>}
+      </div>)}
     </EntityListCard>
   </div>;
 }

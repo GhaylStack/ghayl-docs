@@ -1,4 +1,7 @@
 {
+  "replyStart": "Prepare reply",
+  "replyUnavailable": "Letter unavailable",
+  "replyHelp": "Find the original letter again or choose another. To send an independent letter, clear the reply selection.",
   "workflows": "Approvals",
   "definitions": "Approval paths",
   "requests": "My requests",
