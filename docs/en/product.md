@@ -43,3 +43,7 @@ Place any number of legal holds, including before declaration. Record each reaso
 On or after the due date, a current authorized reviewer with access to the letter who is neither its requester nor its declarant can retain it or recommend disposition. This workflow never destroys files. A manager can export a JSON index of the approved versions' SHA-256 hashes, record number, classification and schedule. It contains no download links. Every action requires the latest revision. Refresh after a concurrent change.
 
 Use POST `/api/v1/workflows/docs/govern` with `id`, `expectedRevision`, `reason`, and `action`. The available actions are `DeclareRecord` (schedule, days, trigger of DeclareRecord or Close), `HoldRecord`, `LiftHold` (holdId), `RetainRecord`, `ReviewRecord` and `ExportRecord`. The authorized request detail includes the governance state.
+
+## Exact letter number lookup
+
+Use the dedicated label lookup. Scan or enter a complete current or legacy number using Arabic or Latin digits. This lookup leaves saved overdue, direction and unit filters unchanged and searches outside those display filters. The server still enforces access. If no match appears, check the full number and read permission.
