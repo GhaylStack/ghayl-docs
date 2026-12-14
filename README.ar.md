@@ -6,7 +6,7 @@
 يربط موظف السجل مسودة صادرة بمراسلة معتمدة في الوحدة نفسها ويراجع سجل المرفقات.</p>
 
 <p align="center" dir="rtl">
-  <a href="https://ghaylstack.github.io/ghayl-docs/#tour"><strong>جرّب غيل دوكس الآن ←</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-docs/#example"><strong>جرّب غيل دوكس الآن ←</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-docs/archive/refs/heads/preview.zip"><strong>نزّل المصدر ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-docs/docs/ar/quickstart/"><strong>شغّل التطبيق محليًا ←</strong></a>
 </p>
