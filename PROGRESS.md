@@ -50,3 +50,7 @@ Rebuilt both clients after the contrast correction. Forward Tab now reaches Subm
 ## PDF indexing · a1686b9
 
 The local extraction command checks for missing page images and empty per-page results before producing a version-bound file. Six regression tests and a separate two-page smoke check passed. [Evidence](docs/TEST-EVIDENCE.md#pdf-completeness)
+
+### Local extension verification · 2026-12-14
+
+Source [9530152daa](https://github.com/GhaylStack/ghayl-docs/commit/9530152daa9c51d0b97c8bc86c3941430a0fe927). Architecture.Tests 64/64, Integration.Tests 12/12, Workflows.Tests 11/11. Windows Release, isolated PostgreSQL and RustFS, no skipped cases. [Case names, finish times and SHA-256 of the local TRX logs](docs/extension-tests.json). Local evidence does not certify CI, an off-host recovery or a clean machine. The HTTP suite checked stale revisions, concurrent duplicate holds, blocked export while one of two holds remains, scoped manager rights, closure trigger, early recommendation refusal, and SHA-256 manifest readback. No production schedule is presumed and no deletion is executed.
