@@ -6,7 +6,7 @@
 A registry officer can link an outgoing draft to approved correspondence in the same unit and review the attachment history.</p>
 
 <p align="center">
-  <a href="https://ghaylstack.github.io/ghayl-docs/index.en.html#tour"><strong>Try the interactive demo →</strong></a> ·
+  <a href="https://ghaylstack.github.io/ghayl-docs/index.en.html#example"><strong>Try the interactive demo →</strong></a> ·
   <a href="https://github.com/GhaylStack/ghayl-docs/archive/refs/heads/preview.zip"><strong>Download source ZIP</strong></a> ·
   <a href="https://ghaylstack.github.io/ghayl-docs/docs/en/quickstart/"><strong>Run locally →</strong></a>
 </p>
