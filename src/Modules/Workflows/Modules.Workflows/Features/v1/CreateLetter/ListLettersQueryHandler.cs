@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace GhaylDocs.Modules.Workflows.Features.v1.CreateLetter;
 
-public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAccess access, IOrganizationParticipants organizations)
+public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAccess access, IOrganizationParticipants organizations, TimeProvider clock)
     : IQueryHandler<ListLettersQuery, IReadOnlyList<LetterDto>>
 {
     public async ValueTask<IReadOnlyList<LetterDto>> Handle(ListLettersQuery query, CancellationToken cancellationToken)
@@ -83,7 +83,10 @@ public sealed class ListLettersQueryHandler(WorkflowsDbContext db, WorkflowAcces
                     .ToListAsync(cancellationToken).ConfigureAwait(false);
             result.Add(new LetterDto(row.Record.Id, WorkflowProjection.Request(row.Request),
                 row.Record.Party, row.Record.Reference, row.Record.Due, parentId, record.Number, record.Classification,
-                record.Outgoing, record.ResponseRequired, record.ReferredTo, record.Acknowledged, record.Closed, versions, parentNumber, parentDue));
+                record.Outgoing, record.ResponseRequired, record.ReferredTo, record.Acknowledged, record.Closed, versions, parentNumber, parentDue,
+                query.RequestId.HasValue && row.Request.Status == "Approved"
+                    ? await RecordsPolicy.ReadAsync(db, access, row.Request, clock.GetUtcNow(), cancellationToken).ConfigureAwait(false)
+                    : null));
         }
         if (query.RequestId.HasValue && result.Count == 0) throw WorkflowWriter.Missing();
         return result;

@@ -70,6 +70,61 @@ public sealed partial class WorkflowTests
     }
 
     [Fact]
+    public async Task Docs_retention_holds_compose_and_export_only_the_approved_manifest()
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (reviewerId, email) = await _scenario.CreateUserAsync(admin, P.Approve, "Permissions.Files.View");
+        await ScopeAsync(admin, unit, reviewerId, P.Approve);
+        using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
+        var path = await PathAsync(admin, unit, reviewerId, preventSelf: true);
+        var command = new CreateLetterCommand(path, Guid.NewGuid(), "Synthetic", "مؤسسة", "A-001", new DateOnly(2031, 4, 3), null);
+        var id = await PostAsync(admin, "docs", command);
+        var url = $"{Base}/docs?requestId={id}";
+        (await reviewer.GetAsync(url)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var bytes = LetterPdf(1);
+        var signed = await UploadLetterAsync(admin, id, bytes);
+        await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId, expectedRevision = 1 });
+        (await ActAsync(admin, id, 2, "Submit")).EnsureSuccessStatusCode();
+        var record = (await reviewer.GetFromJsonAsync<List<LetterDto>>(url))!.Single();
+        record.Request.Status.ShouldBe("Pending");
+        record.Versions.Single().Digest.ShouldBe(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)));
+        (await admin.GetAsync($"/api/v1/files/{signed.FileAssetId}/url")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        using var download = await reviewer.GetAsync($"/api/v1/files/{signed.FileAssetId}/letter");
+        download.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await download.Content.ReadAsByteArrayAsync()).ShouldBe(bytes);
+        (await ActAsync(reviewer, id, 4, "Approve")).EnsureSuccessStatusCode();
+        (await DetailsAsync(admin, id)).Request.Status.ShouldBe("Approved");
+        var gate = $"{Base}/docs/govern";
+        var declare = new GovernLetterCommand(id, 5, "DeclareRecord", "approved reference", "TEST-01", 7, "Close");
+        (await reviewer.PostAsJsonAsync(gate, declare)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await admin.PostAsJsonAsync(gate, declare)).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync(gate, declare)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var hold = new GovernLetterCommand(id, 6, "HoldRecord", "first");
+        var race = await Task.WhenAll(admin.PostAsJsonAsync(gate, hold), admin.PostAsJsonAsync(gate, hold));
+        race.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
+        race.Count(r => r.StatusCode == HttpStatusCode.Conflict).ShouldBe(1);
+        (await admin.PostAsJsonAsync(gate, hold with { ExpectedRevision = 7, Reason = "second" })).EnsureSuccessStatusCode();
+        async Task<GovernanceDto> State() => (await admin.GetFromJsonAsync<List<LetterDto>>(url))!.Single().Governance!;
+        var state = await State();
+        state.Due.ShouldBeNull();
+        state.Holds.Count.ShouldBe(2);
+        var lift = new GovernLetterCommand(id, 8, "LiftHold", "authorized", HoldId: state.Holds[0].Id);
+        (await admin.PostAsJsonAsync(gate, lift)).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync(gate, lift with { ExpectedRevision = 9 })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var export = new GovernLetterCommand(id, 9, "ExportRecord", "index");
+        (await admin.PostAsJsonAsync(gate, export)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await admin.PostAsJsonAsync(gate, lift with { ExpectedRevision = 9, HoldId = state.Holds[1].Id })).EnsureSuccessStatusCode();
+        (await admin.PostAsJsonAsync($"{Base}/docs/track", new TrackLetterCommand(id, 10, "Close", Reason: "done"))).EnsureSuccessStatusCode();
+        (await State()).Due.ShouldNotBeNull();
+        (await reviewer.PostAsJsonAsync(gate, new GovernLetterCommand(id, 11, "ReviewRecord", "early"))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        using var manifest = await admin.PostAsJsonAsync(gate, export with { ExpectedRevision = 11 });
+        manifest.EnsureSuccessStatusCode();
+        manifest.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        (await manifest.Content.ReadFromJsonAsync<GovernanceReceipt>())!.Digests.Single().ShouldBe(record.Versions.Single().Digest);
+    }
+
+    [Fact]
     public async Task Docs_reviewer_can_read_and_approve_only_after_submission()
     {
         using var admin = await _auth.CreateRootAdminClientAsync();

@@ -10,8 +10,8 @@ Register incoming mail. Check that submission fails without an eligible private 
 
 Test internal referrals, acknowledgments and revision history with revoked access.
 
-## P2 · Further evaluation
+## P2 · Records governance
 
-Introduce retention and legal holds after an approved schedule and restoration exercise.
+File plans, documented schedule references, cumulative holds and independent non-destructive review are available. Obtain organizational approval and verify restoration of records and audit history before operational use.
 
 [Competitor evidence and rationale in English](../research/competitors.md) · [Known limitations](known-limitations.md)

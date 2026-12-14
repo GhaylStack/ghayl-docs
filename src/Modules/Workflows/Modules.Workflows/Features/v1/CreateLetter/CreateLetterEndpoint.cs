@@ -35,6 +35,16 @@ public static class UpdateLetterTrackingEndpoint
             .WithName("TrackLetter").RequirePermission(WorkflowPermissions.Request);
 }
 
+public static class GovernLetterEndpoint
+{
+    internal static RouteHandlerBuilder MapGovernLetterEndpoint(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapPost("/docs/govern", async (GovernLetterCommand command, IMediator mediator, HttpContext context, CancellationToken ct) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(await mediator.Send(command, ct).ConfigureAwait(false));
+        }).WithName("GovernLetter");
+}
+
 public static class AddLetterIndexEndpoint
 {
     internal static RouteHandlerBuilder MapAddLetterIndexEndpoint(this IEndpointRouteBuilder endpoints) =>

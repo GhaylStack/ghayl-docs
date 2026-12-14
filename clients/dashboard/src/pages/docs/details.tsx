@@ -1,3 +1,4 @@
+import { Governance, type Policy } from "./governance";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { RequestRow } from "@/api/workflows";
@@ -10,6 +11,7 @@ import { Barcode } from "./barcode";
 import { useWorkflow, useWorkflowWrite } from "@/pages/workflows/hooks";
 
 export type Letter = {
+  governance?: Policy | null;
   id: string;
   request: RequestRow;
   parentNumber: string | null; parentDue: string | null;
@@ -50,6 +52,7 @@ export function DocsDetails({ id }: { id: string }) {
   const approved = !row.closed && row.request.status === "Approved";
   return <div className="space-y-3 rounded-lg border p-3 [overflow-wrap:anywhere]">
     <Barcode value={row.number} />
+    {row.governance && <Governance id={id} revision={row.request.revision} state={row.governance} />}
     {invalid && <ErrorBand message={t("ocrInvalid")} />}
     {row.versions.map(v => <div key={v.fileId}>{t("version")} {v.version} · <bdi>{v.fileId}</bdi>
       <code className="block text-xs" dir="ltr">SHA-256 {v.digest}</code>

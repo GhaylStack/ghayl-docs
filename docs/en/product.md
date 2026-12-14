@@ -33,3 +33,13 @@ GET the same path with `search`, `unitId`, `outgoing` and `overdueBefore` or use
 ## Operator checks
 
 Review ProductDocsRecords and OrganizationRegisters in the Workflows migrations. Back up each tenant database with its private object store. Apply DbMigrator twice in isolation, restore into a separate environment, verify journal order and recompute every version digest. Restore the matching application, database and object snapshot together for rollback. See [limits](known-limitations.md) and [deployment](deployment.md).
+
+## File plan, legal holds and disposition
+
+Open an approved letter. A user who can already read it and manages approval definitions in the unit enters a reason, the **approved** schedule reference, its term (1–36,500 calendar days) and the trigger. Declare once. The classification on the letter and schedule identify the file plan. Select declaration or closure as the start. Existing closure dates count and an open record waits for closure. Dates use Muscat time. The system records the reference supplied by the manager. It does not validate the authority behind that schedule.
+
+Place any number of legal holds, including before declaration. Record each reason and release the exact hold by its ID. A remaining hold blocks disposition review and the digest manifest. A new hold invalidates a previous recommendation. The authorized reader can still consult the original. Avoid privileged details in reasons since they form part of the letter history.
+
+On or after the due date, a current authorized reviewer with access to the letter who is neither its requester nor its declarant can retain it or recommend disposition. This workflow never destroys files. A manager can export a JSON index of the approved versions' SHA-256 hashes, record number, classification and schedule. It contains no download links. Every action requires the latest revision. Refresh after a concurrent change.
+
+Use POST `/api/v1/workflows/docs/govern` with `id`, `expectedRevision`, `reason`, and `action`. The available actions are `DeclareRecord` (schedule, days, trigger of DeclareRecord or Close), `HoldRecord`, `LiftHold` (holdId), `RetainRecord`, `ReviewRecord` and `ExportRecord`. The authorized request detail includes the governance state.

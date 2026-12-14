@@ -103,5 +103,21 @@
   "docResults": "Latest 100 matches including referrals",
   "IndexLetter": "Index local OCR",
   "ocrInvalid": "Check the local OCR file and version digest.",
-  "ocrReady": "Indexed"
+  "ocrReady": "Indexed",
+  "filePlan": "File plan and legal holds",
+  "noDestruction": "Use an approved schedule reference. Review only records a recommendation. Originals remain intact. Days follow Muscat time.",
+  "retentionDays": "Retention days",
+  "reviewOn": "Review on",
+  "awaitClose": "Awaiting closure",
+  "exportHeld": "Active holds block manifest export and review",
+  "policyFailed": "Could not save. Check the schedule and permissions, then refresh the record.",
+  "recordReason": "Reason for action",
+  "scheduleId": "Approved schedule reference",
+  "startAt": "Start retention at",
+  "DeclareRecord": "Declare record",
+  "HoldRecord": "Place hold",
+  "LiftHold": "Release this hold",
+  "RetainRecord": "Retain record",
+  "ReviewRecord": "Recommend disposition without destruction",
+  "ExportRecord": "Download digest manifest"
 }

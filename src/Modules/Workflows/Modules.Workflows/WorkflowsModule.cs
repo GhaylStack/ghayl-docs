@@ -72,6 +72,7 @@ public sealed class WorkflowsModule : IModule
         group.MapCreateLetterEndpoint();
         group.MapListLettersEndpoint();
         group.MapUpdateLetterTrackingEndpoint();
+        group.MapGovernLetterEndpoint();
         group.MapAddLetterIndexEndpoint();
     }
 }
