@@ -8,6 +8,37 @@ namespace Workflows.Tests;
 public sealed class LetterTests
 {
     [Fact]
+    public void Review_opens_at_Muscat_midnight_only_for_an_independent_actor_and_no_hold()
+    {
+        var requester = Guid.NewGuid();
+        var declarant = Guid.NewGuid();
+        var reviewer = Guid.NewGuid();
+        var midnight = new DateTimeOffset(2032, 2, 28, 20, 0, 0, TimeSpan.Zero);
+        var due = new DateOnly(2032, 2, 29);
+        bool Eligible(Guid actor, int holds = 0, string? decision = null) =>
+            RetentionReview.Eligible(midnight, due, holds, decision, actor, requester, declarant);
+        Eligible(reviewer).ShouldBeTrue();
+        Eligible(requester).ShouldBeFalse();
+        Eligible(declarant).ShouldBeFalse();
+        Eligible(reviewer, 1).ShouldBeFalse();
+        Eligible(reviewer, 0, "RetainRecord").ShouldBeFalse();
+        RetentionReview.Eligible(midnight.AddTicks(-1), due, 0, null, reviewer, requester, declarant).ShouldBeFalse();
+        RetentionReview.Eligible(midnight, null, 0, null, reviewer, requester, declarant).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Governance_rejects_missing_schedule_and_unscoped_hold_releases()
+    {
+        var validator = new GovernLetterCommandValidator();
+        var command = new GovernLetterCommand(Guid.NewGuid(), 2, "DeclareRecord", "approved", "Plan-02", 30, "Close");
+        validator.Validate(command).IsValid.ShouldBeTrue();
+        validator.Validate(command with { Schedule = " " }).IsValid.ShouldBeFalse();
+        validator.Validate(command with { Days = 0 }).IsValid.ShouldBeFalse();
+        validator.Validate(command with { Trigger = "Manual" }).IsValid.ShouldBeFalse();
+        validator.Validate(new GovernLetterCommand(command.Id, 2, "LiftHold", "authorized")).IsValid.ShouldBeFalse();
+    }
+
+    [Fact]
     public void Register_year_changes_at_utc_midnight_independently_of_display_offset()
     {
         var midnight = new DateTimeOffset(2032, 1, 1, 4, 0, 0, TimeSpan.FromHours(4));

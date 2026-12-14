@@ -35,9 +35,17 @@ public sealed class GovernLetterCommandValidator : AbstractValidator<GovernLette
 
 internal sealed record RecordNote(string Reason, string? Schedule, int? Days, string? Trigger, Guid? HoldId);
 
+public static class RetentionReview
+{
+    public static DateOnly LocalDate(DateTimeOffset time) => DateOnly.FromDateTime(time.ToOffset(TimeSpan.FromHours(4)).DateTime);
+
+    public static bool Eligible(DateTimeOffset now, DateOnly? due, int holds, string? decision, Guid reviewer,
+        Guid requester, Guid? declarant) => due.HasValue && due.Value <= LocalDate(now) && holds == 0 && decision == null &&
+        declarant.HasValue && reviewer != Guid.Empty && reviewer != requester && reviewer != declarant;
+}
+
 internal static class RecordsPolicy
 {
-    private static DateOnly Day(DateTimeOffset time) => DateOnly.FromDateTime(time.ToOffset(TimeSpan.FromHours(4)).DateTime);
 
     internal static async Task<GovernanceDto> ReadAsync(WorkflowsDbContext db, WorkflowAccess access,
         WorkflowRequest request, DateTimeOffset now, CancellationToken ct)
@@ -53,7 +61,7 @@ internal static class RecordsPolicy
         var declaration = entries.SingleOrDefault(e => e.Action == "DeclareRecord");
         var rule = declaration == null ? null : JsonSerializer.Deserialize<RecordNote>(declaration.Comment!);
         var start = rule == null ? null : entries.SingleOrDefault(e => e.Action == rule.Trigger);
-        DateOnly? due = start == null ? null : Day(start.At).AddDays(rule!.Days!.Value);
+        DateOnly? due = start == null ? null : RetentionReview.LocalDate(start.At).AddDays(rule!.Days!.Value);
         string? decision = null;
         foreach (var entry in entries)
         {
@@ -71,8 +79,8 @@ internal static class RecordsPolicy
             else if (entry.Action is "RetainRecord" or "ReviewRecord") decision = entry.Action;
         }
         bool manager = await access.HasAsync(access.Actor, request.UnitId, P.ManageDefinitions, ct).ConfigureAwait(false);
-        bool reviewer = decision == null && due <= Day(now) && holds.Count == 0 &&
-            access.Actor != request.RequesterId && access.Actor != declaration?.ActorId &&
+        bool reviewer = RetentionReview.Eligible(now, due, holds.Count, decision, access.Actor,
+            request.RequesterId, declaration?.ActorId) &&
             await access.HasAsync(access.Actor, request.UnitId, P.Approve, ct).ConfigureAwait(false);
         return new GovernanceDto(rule?.Schedule, rule?.Days, rule?.Trigger, due, holds.Values.ToArray(), manager, reviewer, decision);
     }
