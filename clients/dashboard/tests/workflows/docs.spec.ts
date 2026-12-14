@@ -7,6 +7,63 @@ const id = "00000000-0000-0000-0000-000000000081";
 const path = { id, familyId: id, name: "Service review", active: true, version: 1, unitId: id,
   preventSelfApproval: true, steps: [{ name: "Supervisor", assigneeKind: "User", targetId: id }] };
 
+for (const culture of ["en-US", "ar-OM"]) {
+  for (const held of [false, true]) {
+    test(`Governance requires explicit keyboard activation for ${held ? "two holds" : "declaration"} in ${culture}`, async ({ page }) => {
+      await seedAuthedSession(page, TEST_USER);
+      await installShellMocks(page);
+      await mockJsonResponse(page, "**/api/v1/identity/permissions", ["Permissions.Workflows.ManageDefinitions"]);
+      const request = { id, revision: 8, status: "Approved", sourceType: "GhaylDocs", subject: "Register", unitId: id, step: 0 };
+      await mockJsonResponse(page, "**/api/v1/workflows/requests/" + id, {
+        request, definition: path, attachments: [], history: [], canEdit: false, canDecide: false,
+      });
+      const holds = [
+        { id: "00000000-0000-0000-0000-000000000091", reason: "First case" },
+        { id: "00000000-0000-0000-0000-000000000092", reason: "Second case" },
+      ];
+      await mockJsonResponse(page, "**/api/v1/workflows/docs?requestId=" + id, [{
+        id, request, number: "IN-003-2032-000017", classification: "Legal", reference: "00017", party: "Office",
+        due: "2032-01-01", closed: true, versions: [], governance: {
+          canManage: true, canReview: false, decision: null, holds: held ? holds : [],
+          schedule: held ? "PLAN-01" : null, days: held ? 30 : null, trigger: held ? "Close" : null, due: null,
+        },
+      }]);
+      const posted: unknown[] = [];
+      await page.route("**/api/v1/workflows/docs/govern", async route => {
+        posted.push(route.request().postDataJSON());
+        await route.fulfill({ json: { id, revision: 9 } });
+      });
+      await page.goto("/workflows/requests/" + id + "?culture=" + culture);
+      const reason = page.locator("input[name=reason]");
+      await reason.fill("Reviewed");
+      await reason.press("Enter");
+      await expect(reason).toBeFocused();
+      const common = { id, expectedRevision: 8, reason: "Reviewed" };
+      if (held) {
+        const release = page.locator('button[value="LiftHold"]');
+        await expect(release).toHaveCount(2);
+        await expect(page.locator('button[value="ExportRecord"]')).toBeDisabled();
+        expect(posted).toEqual([]);
+        await release.nth(1).press("Enter");
+        await expect.poll(() => posted).toEqual([{ ...common, action: "LiftHold", holdId: holds[1].id }]);
+      } else {
+        const schedule = page.locator("input[name=schedule]");
+        const days = page.locator("input[name=days]");
+        await schedule.fill("PLAN-01");
+        await schedule.press("Enter");
+        await days.fill("30");
+        await days.press("Enter");
+        await expect(days).toBeFocused();
+        expect(posted).toEqual([]);
+        await page.locator('button[value="DeclareRecord"]').press("Space");
+        await expect.poll(() => posted).toEqual([{
+          ...common, action: "DeclareRecord", schedule: "PLAN-01", days: 30, trigger: "DeclareRecord",
+        }]);
+      }
+    });
+  }
+}
+
 for (const [language, title] of [["ar-OM", "سجل المراسلات"], ["en-US", "Correspondence register"]] as const) {
  for (const width of [360, 768, 1440]) for (const theme of ["light", "dark"]) {
   test("Docs requester workspace " + language + " " + width + " " + theme, async ({ page }) => {
