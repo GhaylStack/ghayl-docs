@@ -1,0 +1,3 @@
+Layout, logo, wadi illustration, technology icons and styles from the GhaylStack site at https://github.com/GhaylStack/ghaylstack.github.io/tree/d5e0ae8e71860e0794514a4ca359710252014979 . Product copy and private demonstration captures are specific to this application. Tajawal license is in ../a/Tajawal-OFL.txt. Brand rights remain with their respective owners.
+
+The two focus images are Chrome captures of the private synthetic trial at a12c8e843dd6bc34abd1f96a652d64f2d3ddd7a3 using 159.0.8154.58. They demonstrate the recorded interface, not a production dataset.
