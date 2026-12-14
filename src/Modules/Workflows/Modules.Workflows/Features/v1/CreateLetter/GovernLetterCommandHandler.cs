@@ -122,6 +122,13 @@ public sealed class GovernLetterCommandHandler(WorkflowWriter writer) : ICommand
             var note = new RecordNote(command.Reason.Trim(), command.Schedule?.Trim(), command.Days, command.Trigger,
                 command.Action == "HoldRecord" ? Guid.NewGuid() : command.HoldId);
             writer.Record(request, command.Action, request.Status, JsonSerializer.Serialize(note));
+            if (command.Action == "DeclareRecord")
+            {
+                // Project the exact event timestamp and any earlier closure under the same tenant lock.
+                // The surrounding writer commits only after the receipt has been constructed.
+                await db.SaveChangesAsync(ct).ConfigureAwait(false);
+                state = await RecordsPolicy.ReadAsync(db, access, request, writer.Now, ct).ConfigureAwait(false);
+            }
             // A review is a recommendation only. Never delete an original or expose a file URL.
             string[] hashes = command.Action == "ExportRecord"
                 ? await db.Attachments.Where(a => a.TenantId == tenant && a.RequestId == request.Id && a.LetterVersion != null)

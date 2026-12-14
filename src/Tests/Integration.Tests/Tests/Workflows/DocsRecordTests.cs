@@ -1,3 +1,5 @@
+using GhaylDocs.Modules.Workflows.Features;
+using Microsoft.AspNetCore.TestHost;
 using GhaylDocs.Modules.Auditing.Contracts;
 using Microsoft.AspNetCore.Routing;
 using P = GhaylDocs.Modules.Workflows.Contracts.WorkflowPermissions;
@@ -122,6 +124,55 @@ public sealed partial class WorkflowTests
         manifest.EnsureSuccessStatusCode();
         manifest.Headers.CacheControl!.NoStore.ShouldBeTrue();
         (await manifest.Content.ReadFromJsonAsync<GovernanceReceipt>())!.Digests.Single().ShouldBe(record.Versions.Single().Digest);
+
+        // Advance only the command clock. Authorization and JWT lifetimes remain real.
+        var clock = new RegisterClock { Instant = DateTimeOffset.UtcNow.AddDays(14) };
+        using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddScoped(sp => ActivatorUtilities.CreateInstance<WorkflowWriter>(sp, clock))));
+        using var independent = host.CreateClient();
+        independent.DefaultRequestHeaders.Authorization = reviewer.DefaultRequestHeaders.Authorization;
+        independent.DefaultRequestHeaders.Add("tenant", TestConstants.RootTenantId);
+        using var manager = host.CreateClient();
+        manager.DefaultRequestHeaders.Authorization = admin.DefaultRequestHeaders.Authorization;
+        manager.DefaultRequestHeaders.Add("tenant", TestConstants.RootTenantId);
+        var review = new GovernLetterCommand(id, 12, "ReviewRecord", "review after due date");
+        (await manager.PostAsJsonAsync(gate, review)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await independent.PostAsJsonAsync(gate, review)).EnsureSuccessStatusCode();
+        (await State()).Decision.ShouldBe("ReviewRecord");
+        (await manager.PostAsJsonAsync(gate, hold with { ExpectedRevision = 13, Reason = "new matter" })).EnsureSuccessStatusCode();
+        var frozen = await State();
+        frozen.Decision.ShouldBeNull();
+        (await independent.PostAsJsonAsync(gate, review with { ExpectedRevision = 14 })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await manager.PostAsJsonAsync(gate, lift with { ExpectedRevision = 14, HoldId = frozen.Holds.Single().Id })).EnsureSuccessStatusCode();
+        (await independent.PostAsJsonAsync(gate, review with { ExpectedRevision = 15, Action = "RetainRecord" })).EnsureSuccessStatusCode();
+        (await State()).Decision.ShouldBe("RetainRecord");
+    }
+
+    [Theory]
+    [InlineData("Close")]
+    [InlineData("DeclareRecord")]
+    public async Task Docs_declaration_receipt_includes_due_date_for_an_immediate_or_past_trigger(string trigger)
+    {
+        using var admin = await _auth.CreateRootAdminClientAsync();
+        var unit = await NewUnitAsync(admin);
+        var (reviewerId, email) = await _scenario.CreateUserAsync(admin, P.Approve, "Permissions.Files.View");
+        await ScopeAsync(admin, unit, reviewerId, P.Approve);
+        using var reviewer = await _auth.CreateAuthenticatedClientAsync(email, TestConstants.DefaultPassword);
+        var path = await PathAsync(admin, unit, reviewerId, preventSelf: true);
+        var id = await PostAsync(admin, "docs", new CreateLetterCommand(path, Guid.NewGuid(), "Retention", "Office", "T-01", new DateOnly(2031, 4, 3), null));
+        var signed = await UploadLetterAsync(admin, id, LetterPdf(1));
+        await PostAsync(admin, "requests/attachments", new { id, fileId = signed.FileAssetId, expectedRevision = 1 });
+        (await ActAsync(admin, id, 2, "Submit")).EnsureSuccessStatusCode();
+        (await ActAsync(reviewer, id, 4, "Approve")).EnsureSuccessStatusCode();
+        if (trigger == "Close")
+            (await admin.PostAsJsonAsync($"{Base}/docs/track", new TrackLetterCommand(id, 5, "Close", Reason: "complete"))).EnsureSuccessStatusCode();
+        var declare = new GovernLetterCommand(id, trigger == "Close" ? 6 : 5, "DeclareRecord", "reference", "TEST-02", 10, trigger);
+        using var response = await admin.PostAsJsonAsync($"{Base}/docs/govern", declare);
+        response.EnsureSuccessStatusCode();
+        var due = (await response.Content.ReadFromJsonAsync<GovernanceReceipt>())!.Due;
+        due.ShouldNotBeNull();
+        var saved = (await admin.GetFromJsonAsync<List<LetterDto>>($"{Base}/docs?requestId={id}"))!.Single();
+        saved.Governance!.Due.ShouldBe(due);
     }
 
     [Fact]
