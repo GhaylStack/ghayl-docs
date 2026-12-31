@@ -1,0 +1,119 @@
+{
+  "branch": "codex/qa-resource-challenge-docs",
+  "directories": [
+    "src/BuildingBlocks/Caching",
+    "src/BuildingBlocks/Core",
+    "src/BuildingBlocks/Eventing",
+    "src/BuildingBlocks/Eventing.Abstractions",
+    "src/BuildingBlocks/Jobs",
+    "src/BuildingBlocks/Mailing",
+    "src/BuildingBlocks/Persistence",
+    "src/BuildingBlocks/Quota",
+    "src/BuildingBlocks/Shared",
+    "src/BuildingBlocks/Storage",
+    "src/BuildingBlocks/Web",
+    "src/Host/GhaylDocs.Api",
+    "src/Host/GhaylDocs.Migrations.PostgreSQL",
+    "src/Modules/Auditing/Modules.Auditing",
+    "src/Modules/Auditing/Modules.Auditing.Contracts",
+    "src/Modules/Billing/Modules.Billing",
+    "src/Modules/Billing/Modules.Billing.Contracts",
+    "src/Modules/Catalog/Modules.Catalog",
+    "src/Modules/Catalog/Modules.Catalog.Contracts",
+    "src/Modules/Chat/Modules.Chat",
+    "src/Modules/Chat/Modules.Chat.Contracts",
+    "src/Modules/Files/Modules.Files",
+    "src/Modules/Files/Modules.Files.Contracts",
+    "src/Modules/Identity/Modules.Identity",
+    "src/Modules/Identity/Modules.Identity.Contracts",
+    "src/Modules/Multitenancy/Modules.Multitenancy",
+    "src/Modules/Multitenancy/Modules.Multitenancy.Contracts",
+    "src/Modules/Notifications/Modules.Notifications",
+    "src/Modules/Notifications/Modules.Notifications.Contracts",
+    "src/Modules/Organizations/Modules.Organizations",
+    "src/Modules/Organizations/Modules.Organizations.Contracts",
+    "src/Modules/Reporting/Modules.Reporting",
+    "src/Modules/Reporting/Modules.Reporting.Contracts",
+    "src/Modules/Tickets/Modules.Tickets",
+    "src/Modules/Tickets/Modules.Tickets.Contracts",
+    "src/Modules/Webhooks/Modules.Webhooks",
+    "src/Modules/Webhooks/Modules.Webhooks.Contracts",
+    "src/Modules/Workflows/Modules.Workflows",
+    "src/Modules/Workflows/Modules.Workflows.Contracts",
+    "src/Tests/Integration.Middleware.Tests"
+  ],
+  "fixture": {
+    "delta": "0ce4303441459ae11d9fcd67b9d33365e2df90f9c1ae54bae0fa44e5bd564128",
+    "images": {
+      "postgres": "postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71",
+      "rustfs": "rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c",
+      "sdk": "mcr.microsoft.com/dotnet/sdk:11.0.101@sha256:6a14ece77c00a311b43289dd63ba7ae5aec70242374648fb9c32e629a1434f7d"
+    },
+    "inputs": {
+      "deploy/docker/maintenance/Dockerfile": "1f087d01d4dc7a24f1c27c89564a6599ecf6a90b99b70fbbf8853aa27f52faf9",
+      "deploy/docker/postgres/Dockerfile": "c15b915aafbc13d00808344e28e8b64ae585cf95fa8a1b9a24e1e6a151eeddeb",
+      "global.json": "496f2bca312dcf14ca953bc1cfc82e49faaabd3dbe0f7ab1d9dcf828bf16a5fd",
+      "src/Directory.Packages.props": "f94afa271589ac871524670c2343ae3d9451439482b87e1dc915891f48179d84",
+      "src/Host/GhaylDocs.Api/Dockerfile": "2104f4bedd2e455e929c37f5eaec152319ff7e7ed2f99666929f90430f6ac996",
+      "src/Tests/Integration.Middleware.Tests/Infrastructure/MiddlewareCollectionDefinition.cs": "07a83d5b4670ace213de31750626cbfb27a82779f445c4a6060fc9aa638b8efb",
+      "src/Tests/Integration.Middleware.Tests/Infrastructure/MiddlewareWebApplicationFactory.cs": "6763188087b3ded3a07272dba56e223be81c9640a91fcb3efa60c8c175211037",
+      "src/Tests/Integration.Middleware.Tests/Integration.Middleware.Tests.csproj": "1efd20148a1ba1db94aa5802df13df35fe58b85611f89dfcce24fa02bcb3b3d4",
+      "src/Tests/Integration.Middleware.Tests/Tests/ChallengeLocalizationTests.cs": "81293f8b45d67b97cf6539f97b422f9149c5972d7cc54d05a6178b7247fc87a4"
+    },
+    "original": "6763188087b3ded3a07272dba56e223be81c9640a91fcb3efa60c8c175211037",
+    "sdk": "11.0.101",
+    "temporary": "13a221f463b70db25bb4ef83ebb646f97a09927f34f7ff25db020b904fbb8eae"
+  },
+  "graph_sha": "1f40e22cd7e3adccd4726e4301d2656eb96afd7c0185c56cb50f213d228a4b52",
+  "inventory": "3819959739e8c8fe8c7ae8aaf9f634db0031c6f0c37df705f7ea2229f9966d21",
+  "ledger": "a065af432bea4cb0670fd1b028c554998220d252cdab6a8d8a14b39e05fd16ba",
+  "methods": [
+    "Integration.Middleware.Tests.Tests.ChallengeLocalizationTests.Challenge_Should_ReturnEnglishProblemDetails_When_NoAcceptLanguageIsSent",
+    "Integration.Middleware.Tests.Tests.ChallengeLocalizationTests.Challenge_Should_ReturnPortugueseProblemDetails_When_AcceptLanguageIsPtBR"
+  ],
+  "namespace": "GhaylDocs",
+  "node": [
+    152852192,
+    "60d8c15fd5297c82b93afb606a1031a05abff9d2b7d00dc7db1a280198a774bb"
+  ],
+  "package_bytes": 466251516,
+  "packages": 224,
+  "release": false,
+  "repository": "GhaylStack/ghayl-docs",
+  "resources": [
+    "src/BuildingBlocks/Core/Localization/SharedResources.pt-BR.resx",
+    "src/BuildingBlocks/Core/Localization/SharedResources.resx",
+    "src/Modules/Auditing/Modules.Auditing/Localization/AuditingResources.pt-BR.resx",
+    "src/Modules/Auditing/Modules.Auditing/Localization/AuditingResources.resx",
+    "src/Modules/Catalog/Modules.Catalog/Localization/CatalogResources.pt-BR.resx",
+    "src/Modules/Catalog/Modules.Catalog/Localization/CatalogResources.resx",
+    "src/Modules/Chat/Modules.Chat/Localization/ChatResources.pt-BR.resx",
+    "src/Modules/Chat/Modules.Chat/Localization/ChatResources.resx",
+    "src/Modules/Files/Modules.Files/Localization/FilesResources.pt-BR.resx",
+    "src/Modules/Files/Modules.Files/Localization/FilesResources.resx",
+    "src/Modules/Multitenancy/Modules.Multitenancy/Localization/MultitenancyResources.pt-BR.resx",
+    "src/Modules/Multitenancy/Modules.Multitenancy/Localization/MultitenancyResources.resx",
+    "src/Modules/Notifications/Modules.Notifications/Localization/NotificationsResources.pt-BR.resx",
+    "src/Modules/Notifications/Modules.Notifications/Localization/NotificationsResources.resx",
+    "src/Modules/Webhooks/Modules.Webhooks/Localization/WebhooksResources.pt-BR.resx",
+    "src/Modules/Webhooks/Modules.Webhooks/Localization/WebhooksResources.resx",
+    "src/Tests/Framework.Tests/Localization/FallbackProbeResources.pt-BR.resx",
+    "src/Tests/Framework.Tests/Localization/FallbackProbeResources.resx"
+  ],
+  "selector": "5450af1e2acf5898054d4e962ff682a3231f87abb22c058e2e92d4e639d4e946",
+  "source": [
+    {
+      "count": 3253,
+      "records": "1c776b4f4402c98ff244ff76a56f7d3e702982cfc44747eae851bcf9f9a569fd",
+      "sha": "39da03d76fc3c21033fe9e405285b5c89e511c73",
+      "tree": "378d800f82459cdd2d6e53bf03aca02f9241bc0a"
+    },
+    {
+      "count": 3253,
+      "records": "7e3c56da7f8fde856da022e5ab40e33512050de0910553c319ea8a6f4dd50e42",
+      "sha": "a50f6509f2c9de28b1ac5b2726e7b93b9d5ec41e",
+      "tree": "b48eff930da61f6a23f98b30c99e7f27dbc55692"
+    }
+  ],
+  "tag": "docs"
+}
